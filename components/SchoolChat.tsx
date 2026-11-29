@@ -639,7 +639,7 @@ export function SchoolChat() {
         <div className="shrink-0 bg-gradient-to-r from-[#1e3a8a] to-[#2563eb] px-3.5 py-3" style={{ animation: 'scFadeDown 0.6s ease-out both', boxShadow: '0 4px 14px rgba(0,0,0,0.4)' }}>
           <div className="flex items-center gap-2.5">
             <SchoolChatMark className="h-8 w-8 shrink-0 rounded-[10px] ring-1 ring-[#60a5fa]" />
-            <h2 className="min-w-0 flex-1 truncate text-[20px] font-bold tracking-tight text-white">SchoolChat</h2>
+            <h2 className="min-w-0 flex-1 truncate text-[19px] font-semibold tracking-tight text-white">SchoolChat</h2>
 
             {currentUser && (
               <Avatar
@@ -664,7 +664,7 @@ export function SchoolChat() {
             </button>
           </div>
 
-          <div className="mt-3 flex items-center gap-2 rounded-full bg-[#0f2540] px-3.5 py-2 ring-1 ring-[#1e3a8a]">
+          <div className="mt-3 flex items-center gap-2 rounded-full bg-[#0b1f36]/80 px-3.5 py-2 ring-1 ring-white/10 transition focus-within:ring-[#60a5fa]/60">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-[#93c5fd]">
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.35-4.35" />
@@ -680,11 +680,11 @@ export function SchoolChat() {
           </div>
         </div>
 
-        <div className="flex gap-2 px-3.5 py-3" style={{ animation: 'scFadeDown 0.6s 0.1s ease-out both' }}>
-          <button type="button" onClick={() => setFilterMode('all')} className={clsx('rounded-full px-3.5 py-2 text-[13px] font-semibold transition', filterMode === 'all' ? 'bg-[#2563eb] text-white' : 'bg-[#132f4c] text-[#93c5fd] hover:bg-[#1b3f66]')}>Toutes</button>
-          <button type="button" onClick={() => setFilterMode('unread')} className={clsx('rounded-full px-3.5 py-2 text-[13px] font-semibold transition', filterMode === 'unread' ? 'bg-[#2563eb] text-white' : 'bg-[#132f4c] text-[#93c5fd] hover:bg-[#1b3f66]')}>Non lues</button>
-          <button type="button" onClick={() => setFilterMode('favorites')} className={clsx('rounded-full px-3.5 py-2 text-[13px] font-semibold transition', filterMode === 'favorites' ? 'bg-[#2563eb] text-white' : 'bg-[#132f4c] text-[#93c5fd] hover:bg-[#1b3f66]')}>Favoris</button>
-          <button type="button" onClick={() => setFilterMode('groups')} className={clsx('rounded-full px-3.5 py-2 text-[13px] font-semibold transition', filterMode === 'groups' ? 'bg-[#2563eb] text-white' : 'bg-[#132f4c] text-[#93c5fd] hover:bg-[#1b3f66]')}>Groupes</button>
+        <div className="no-scrollbar flex gap-2 overflow-x-auto px-3.5 py-3" style={{ animation: 'scFadeDown 0.6s 0.1s ease-out both' }}>
+          <button type="button" onClick={() => setFilterMode('all')} className={clsx('shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition', filterMode === 'all' ? 'bg-[#2563eb] text-white shadow-[0_4px_12px_rgba(37,99,235,0.35)]' : 'text-[#8fb0d1] ring-1 ring-white/10 hover:bg-white/5 hover:text-white')}>Toutes</button>
+          <button type="button" onClick={() => setFilterMode('unread')} className={clsx('shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition', filterMode === 'unread' ? 'bg-[#2563eb] text-white shadow-[0_4px_12px_rgba(37,99,235,0.35)]' : 'text-[#8fb0d1] ring-1 ring-white/10 hover:bg-white/5 hover:text-white')}>Non lues</button>
+          <button type="button" onClick={() => setFilterMode('favorites')} className={clsx('shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition', filterMode === 'favorites' ? 'bg-[#2563eb] text-white shadow-[0_4px_12px_rgba(37,99,235,0.35)]' : 'text-[#8fb0d1] ring-1 ring-white/10 hover:bg-white/5 hover:text-white')}>Favoris</button>
+          <button type="button" onClick={() => setFilterMode('groups')} className={clsx('shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition', filterMode === 'groups' ? 'bg-[#2563eb] text-white shadow-[0_4px_12px_rgba(37,99,235,0.35)]' : 'text-[#8fb0d1] ring-1 ring-white/10 hover:bg-white/5 hover:text-white')}>Groupes</button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -697,7 +697,7 @@ export function SchoolChat() {
               <p className="mt-1 text-xs text-[#93c5fd]/60">Démarrez une discussion avec le bouton +.</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-2 px-3 pb-24">
+            <div className="flex flex-col gap-1 px-2.5 pb-24">
             {filteredChatList.map((item) => {
               if (item.kind === 'group') {
                 const group = item.group!;
@@ -869,7 +869,7 @@ export function SchoolChat() {
                       <div key={msg.id}>
                         {showDate && (
                           <div className="my-3 flex justify-center">
-                            <span className="rounded-full bg-[#132f4c] px-3 py-1 text-[11px] font-semibold text-[#93c5fd] ring-1 ring-[#1e3a8a]/60">
+                            <span className="rounded-full bg-[#0f2540] px-3 py-1 text-[11px] font-medium text-[#8fb0d1] ring-1 ring-white/10">
                               {new Date(msg.createdAt).toLocaleDateString('fr-FR', {
                                 weekday: 'long',
                                 day: 'numeric',

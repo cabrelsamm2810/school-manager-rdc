@@ -100,15 +100,15 @@ export const ConversationListItem = memo(function ConversationListItem({
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(id, kind); } }}
       aria-current={isActive ? 'true' : undefined}
       className={clsx(
-        'sc-item relative flex w-full items-center gap-3 rounded-2xl p-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#60a5fa] focus-visible:outline-offset-2 cursor-pointer',
-        isActive ? 'bg-[#1e4a78]' : 'bg-[#132f4c] hover:bg-[#17395d] active:bg-[#1e4a78]'
+        'sc-item group relative flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#60a5fa] focus-visible:outline-offset-2',
+        isActive ? 'bg-[#16395f]' : 'hover:bg-[#122b45] active:bg-[#16395f]'
       )}
-      style={{
-        boxShadow: isActive ? '0 4px 14px rgba(37,99,235,0.3)' : '0 2px 8px rgba(0,0,0,0.3)',
-      }}
     >
+      {isActive && (
+        <span aria-hidden className="absolute inset-y-2.5 left-0 w-[3px] rounded-r-full bg-[#60a5fa]" />
+      )}
       {kind === 'group' ? (
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1e3a8a] to-[#2563eb] text-white shadow-[0_0_0_2px_#1e3a8a]">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1e3a8a] text-[#93c5fd] ring-1 ring-white/10">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
             <circle cx="9" cy="7" r="4" />
@@ -122,30 +122,30 @@ export const ConversationListItem = memo(function ConversationListItem({
           nom={nom}
           size="md"
           loading="lazy"
-          className="ring-2 ring-[#2563eb]"
+          className="ring-1 ring-white/10"
         />
       )}
 
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <span className={clsx('min-w-0 flex-1 truncate text-[15px] leading-tight', unread ? 'font-bold text-white' : 'font-semibold text-white')}>
+          <span className={clsx('min-w-0 flex-1 truncate text-[14.5px] leading-tight', unread ? 'font-semibold text-white' : 'font-medium text-[#e8f1fb]')}>
             {name}
           </span>
           {timeLabel && (
-            <span className="shrink-0 text-[11.5px] tabular-nums leading-tight text-[#60a5fa]">
+            <span className={clsx('shrink-0 text-[11px] tabular-nums leading-tight', unread ? 'font-semibold text-[#60a5fa]' : 'text-[#8fb0d1]')}>
               {timeLabel}
             </span>
           )}
         </span>
 
         <span className="mt-1 flex items-center gap-1.5">
-          <span className={clsx('flex min-w-0 flex-1 items-center gap-1 text-[13px] leading-tight', previewKind === 'missed' ? 'font-medium text-red-400' : 'text-[#93c5fd]')}>
+          <span className={clsx('flex min-w-0 flex-1 items-center gap-1 text-[12.5px] leading-tight', previewKind === 'missed' ? 'font-medium text-red-400' : 'text-[#93b4d6]')}>
             {previewKind !== 'text' && PREVIEW_ICONS[previewKind]}
             {lastMessageMine && previewKind !== 'missed' && <CheckMark read={!!lastMessageRead} />}
             <span className="truncate">{preview}</span>
           </span>
           {unread && (
-            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#60a5fa] px-1.5 text-[11.5px] font-bold text-[#0a1729]">
+            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#2563eb] px-1.5 text-[11px] font-bold text-white">
               {unreadCount}
             </span>
           )}
@@ -156,7 +156,7 @@ export const ConversationListItem = memo(function ConversationListItem({
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onQuickCall(id); }}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1e3a8a]/60 text-[#60a5fa] transition hover:bg-[#2563eb] hover:text-white active:scale-90"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#7fa8cf] transition hover:bg-[#2563eb] hover:text-white active:scale-90"
           aria-label={`Appel vidéo avec ${name}`}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]">

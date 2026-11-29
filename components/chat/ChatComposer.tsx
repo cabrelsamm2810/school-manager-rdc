@@ -184,7 +184,7 @@ export function ChatComposer({
         </button>
 
         {/* Champ de saisie + bouton caméra intégré */}
-        <div className="flex min-w-0 flex-1 items-center rounded-full bg-[#132f4c] ring-1 ring-[#1e3a8a] transition focus-within:ring-[#2563eb]/30">
+        <div className="flex min-w-0 flex-1 items-center rounded-full bg-[#132f4c] ring-1 ring-white/10 transition focus-within:ring-[#2563eb]/60">
           <input
             type="text"
             value={value}
