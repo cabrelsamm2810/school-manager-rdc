@@ -31,6 +31,13 @@ export const navigationGroups: NavGroup[] = [
     ]
   },
   {
+    title: 'Communication',
+    items: [
+      { label: 'Notifications', href: '/notifications', icon: 'bell', excludeRoles: ['ENSEIGNANT', 'PROMOTEUR', 'SECRETAIRE', 'COMPTABLE'] },
+      { label: 'SchoolChat', href: '/schoolchat', icon: 'chat', excludeRoles: ['ENSEIGNANT', 'PROMOTEUR', 'SECRETAIRE', 'COMPTABLE'] },
+    ]
+  },
+  {
     title: 'Espace enseignant',
     items: [
       { label: 'Tableau de bord', href: '/enseignant/dashboard', icon: 'home', roles: ['ENSEIGNANT'] },
@@ -136,13 +143,6 @@ export const navigationGroups: NavGroup[] = [
       { label: 'Visites numériques', href: '/visites', icon: 'visit', minRole: 'AGENT_SOUS_PROVINCIAL' },
       { label: 'Services administratifs', href: '/services', icon: 'services', minRole: 'AGENT_SOUS_PROVINCIAL' },
       { label: 'Administration technique', href: '/admin', icon: 'shield', roles: ['SUPER_ADMIN'] },
-    ]
-  },
-  {
-    title: 'Communication',
-    items: [
-      { label: 'Notifications', href: '/notifications', icon: 'bell', excludeRoles: ['ENSEIGNANT', 'PROMOTEUR', 'SECRETAIRE', 'COMPTABLE'] },
-      { label: 'SchoolChat', href: '/schoolchat', icon: 'chat', excludeRoles: ['ENSEIGNANT', 'PROMOTEUR', 'SECRETAIRE', 'COMPTABLE'] },
     ]
   },
   {
