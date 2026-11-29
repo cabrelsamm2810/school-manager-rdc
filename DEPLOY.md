@@ -49,6 +49,32 @@ Le code lit `S3_*` en priorité, puis `R2_*` en repli. Vous pouvez utiliser l'un
 | `S3_SIGNED_URL_TTL` | `300` | Durée de validité des URL signées (secondes) |
 | `FILE_MAX_SIZE` | `10485760` | Taille max par fichier (octets) |
 
+## Créer le premier Super Administrateur (amorçage)
+
+Deux moyens, sans accès direct à la base depuis le poste de travail :
+
+**A. Route d'amorçage** — `POST /api/bootstrap/super-admin`, protégée par un jeton et fermée dès qu'un
+SUPER_ADMIN existe (un seul compte créable).
+
+1. Ajouter `BOOTSTRAP_TOKEN` dans Vercel (valeur aléatoire longue : `openssl rand -hex 24`), puis redéployer.
+2. Appeler la route une seule fois :
+
+```bash
+curl -X POST https://<domaine>/api/bootstrap/super-admin \
+  -H 'content-type: application/json' \
+  -H 'x-bootstrap-token: <BOOTSTRAP_TOKEN>' \
+  -d '{"email":"<gmail>","password":"<mot de passe>","nom":"<nom>","postNom":"","prenom":"<prénom>"}'
+```
+
+Réponses : `201` compte créé, `401` jeton invalide, `409` un SUPER_ADMIN existe déjà, `503`
+`BOOTSTRAP_TOKEN` non défini.
+3. **Retirer `BOOTSTRAP_TOKEN`** de Vercel et redéployer : la route répond alors `503` et ne peut plus créer de compte.
+
+**B. Script** — `SUPER_ADMIN_EMAIL=… SUPER_ADMIN_PASSWORD=… npm run seed:super-admin` avec `DATABASE_URL`
+pointant vers la base (par exemple après `npx vercel env pull`).
+
+Le schéma doit être à jour au préalable : `npx prisma db push` avec `DIRECT_URL`.
+
 ## Étapes de déploiement
 
 1. Connecter le dépôt à Vercel
