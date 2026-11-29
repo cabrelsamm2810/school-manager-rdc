@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useChatUnreadCount } from '@/lib/use-chat-unread';
 import { clsx } from 'clsx';
 import { getRoleDestination } from '@/lib/role-destination';
 import { canAccessPath } from '@/lib/route-access';
@@ -125,33 +125,8 @@ export function BottomNav({ role, onMore }: { role?: string | null; onMore: () =
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-  // Badge de l'onglet Chat : total des messages non lus, rafraîchi au changement de page,
-  // au retour sur l'onglet et toutes les 60 s.
-  const [unreadMessages, setUnreadMessages] = useState(0);
-  useEffect(() => {
-    let active = true;
-    async function loadUnread() {
-      try {
-        const res = await fetch('/api/chat/unread');
-        if (!res.ok) return;
-        const data = await res.json();
-        if (active && typeof data.count === 'number') setUnreadMessages(data.count);
-      } catch {
-        // silencieux — un compteur indisponible ne doit pas gêner la navigation
-      }
-    }
-    loadUnread();
-    const interval = setInterval(loadUnread, 60_000);
-    function onVisible() {
-      if (document.visibilityState === 'visible') loadUnread();
-    }
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      active = false;
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [pathname]);
+  // Badge de l'onglet Chat : total des messages non lus.
+  const unreadMessages = useChatUnreadCount();
 
   return (
     <nav

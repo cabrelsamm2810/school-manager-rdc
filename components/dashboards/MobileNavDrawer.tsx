@@ -8,6 +8,7 @@ import { ROLE_LABELS, hasAtLeastRole } from '@/lib/rbac';
 import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { SchoolChatMark } from '@/components/ui/SchoolChatMark';
+import { useChatUnreadCount } from '@/lib/use-chat-unread';
 import type { SessionUser } from '@/lib/use-session-user';
 
 /**
@@ -73,6 +74,7 @@ export function MobileNavDrawer({
   onClose: () => void;
   onLogout: () => void;
 }) {
+  const chatUnread = useChatUnreadCount();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<{ eleves: EleveResult[]; enseignants: EnseignantResult[] }>({
     eleves: [],
@@ -319,6 +321,16 @@ export function MobileNavDrawer({
                           />
                         )}
                         <span className="min-w-0 truncate">{item.label}</span>
+                        {item.href === '/schoolchat' && chatUnread > 0 && (
+                          <span
+                            className={clsx(
+                              'ml-auto flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none',
+                              active ? 'bg-white text-brand-700' : 'bg-blue-500 text-white'
+                            )}
+                          >
+                            {chatUnread > 99 ? '99+' : chatUnread}
+                          </span>
+                        )}
                       </Link>
                     </li>
                   );
