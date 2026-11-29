@@ -119,13 +119,13 @@ function CheckBadge() {
 function InstitutionIcon({ type, selected }: { type: string; selected: boolean }) {
   if (type === 'EC_ERC') return (<img src="/illustrations/ec-erc-logo.jpg" alt="EC-ERC" className="h-14 w-14 rounded-lg object-contain" />);
   if (type === 'CATHOLIQUE') return (<img src="/illustrations/eccath-logo.jpg" alt="ECCATH" className="h-14 w-14 rounded-lg object-contain" />);
+  if (type === 'ADMIN_SMD') return (<img src="/logo.png" alt="School Manager RDC" className="h-14 w-14 rounded-lg object-contain" />);
   const bg = selected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500';
   let path: ReactNode = null;
   if (type === 'PUBLIQUE') path = (<path strokeLinecap="round" strokeLinejoin="round" d="M3.75 21h16.5M4.5 3h9v18h-9V3zM13.5 8.25h6v12.75h-6V8.25z" />);
   else if (type === 'CATHOLIQUE') path = (<path strokeLinecap="round" strokeLinejoin="round" d="M12 3v6M9 6h6M5 21V11l7-3 7 3v10M5 21h14" />);
   else if (type === 'ISLAMIQUE') path = (<path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />);
   else if (type === 'INDEPENDANTE') path = (<path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.5a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.662.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.482 19.34a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.562.562 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />);
-  else if (type === 'ADMIN_SMD') path = (<path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M12 3l7.5 3.75v5.25c0 4.5-3.15 7.8-7.5 9-4.35-1.2-7.5-4.5-7.5-9V6.75L12 3z" />);
   return (
     <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors ${bg}`}>
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>{path}</svg>
