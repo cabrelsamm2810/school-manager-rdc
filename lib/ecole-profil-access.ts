@@ -39,8 +39,15 @@ const EDITEURS = [
   'PROMOTEUR',
 ];
 
+/** Rôles autorisés à consulter la fiche administrative d'une école. */
+const CONSULTANTS = [...EDITEURS, 'SECRETAIRE', 'COMPTABLE'];
+
 /** L'utilisateur peut-il consulter cette école ? */
 export function canAccessEcole(user: ProfilUtilisateur, ecole: EcolePerimetre): boolean {
+  // Un enseignant, un élève ou un parent rattaché à l'école n'a pas accès à sa
+  // fiche administrative (code école, jeton QR, historique) : seuls les rôles
+  // de direction et le personnel administratif y accèdent.
+  if (!CONSULTANTS.includes(user.role)) return false;
   if (user.role === 'SUPER_ADMIN') return true;
   if (user.typeInstitution && user.typeInstitution !== ecole.institution) return false;
 

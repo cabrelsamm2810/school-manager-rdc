@@ -121,11 +121,14 @@ export async function PUT(request: NextRequest) {
     } else {
       const chef = await prisma.user.findUnique({
         where: { id: data.chefUserId },
-        select: { id: true, role: true, isActive: true, ecoleId: true },
+        select: { id: true, role: true, isActive: true, ecoleId: true, typeInstitution: true },
       });
       if (!chef) return NextResponse.json({ error: 'Compte introuvable.' }, { status: 404 });
       if (chef.role !== 'DIRECTION_ECOLE') {
         return NextResponse.json({ error: 'Le compte doit avoir le rôle Chef d’établissement.' }, { status: 400 });
+      }
+      if (chef.typeInstitution && chef.typeInstitution !== cible.ecole.institution) {
+        return NextResponse.json({ error: 'Ce compte appartient à une autre institution.' }, { status: 400 });
       }
       const autreEcole = await prisma.ecoleProfil.findUnique({
         where: { chefUserId: chef.id },
@@ -135,9 +138,17 @@ export async function PUT(request: NextRequest) {
         return NextResponse.json({ error: 'Ce chef d’établissement est déjà rattaché à une autre école.' }, { status: 409 });
       }
       if (profil.chefUserId !== chef.id) {
+        const ancienChefId = profil.chefUserId;
         await prisma.$transaction([
           prisma.ecoleProfil.update({ where: { id: profil.id }, data: { chefUserId: chef.id } }),
           prisma.user.update({ where: { id: chef.id }, data: { ecoleId: cible.ecole.id } }),
+          // Le chef remplacé ne doit plus rester rattaché à cette école.
+          ...(ancienChefId
+            ? [prisma.user.updateMany({
+                where: { id: ancienChefId, ecoleId: cible.ecole.id },
+                data: { ecoleId: null },
+              })]
+            : []),
         ]);
         await logEcoleProfil(cible.ecole.id, user, {
           action: 'CHEF_ASSOCIE',

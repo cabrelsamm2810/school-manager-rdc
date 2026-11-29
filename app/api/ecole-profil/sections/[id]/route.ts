@@ -43,7 +43,31 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   }
 
   const data = parsed.data;
-  const updated = await prisma.ecoleSection.update({ where: { id: section.id }, data });
+
+  // Renommer une entrée vers une combinaison (type, nom, cycle) déjà existante
+  // violait la contrainte unique et renvoyait une erreur 500.
+  const cible = {
+    type: data.type ?? section.type,
+    nom: data.nom ?? section.nom,
+    cycle: data.cycle ?? section.cycle,
+  };
+  const doublon = await prisma.ecoleSection.findFirst({
+    where: { ecoleId: section.ecoleId, ...cible, id: { not: section.id } },
+    select: { id: true },
+  });
+  if (doublon) {
+    return NextResponse.json({ error: 'Cette entrée existe déjà pour cette école.' }, { status: 409 });
+  }
+
+  let updated;
+  try {
+    updated = await prisma.ecoleSection.update({ where: { id: section.id }, data });
+  } catch (error) {
+    if ((error as { code?: string }).code === 'P2002') {
+      return NextResponse.json({ error: 'Cette entrée existe déjà pour cette école.' }, { status: 409 });
+    }
+    throw error;
+  }
   await logEcoleProfil(section.ecoleId, user, {
     action: 'SECTION_MODIFICATION',
     champ: updated.type,

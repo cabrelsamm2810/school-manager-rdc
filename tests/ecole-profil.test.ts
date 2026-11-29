@@ -67,6 +67,13 @@ describe('Profil École — accès', () => {
     expect(canAccessEcole({ ...coord, provinceAdministrative: 'Kinshasa' }, ECOLE)).toBe(true);
   });
 
+  it('refuse la fiche administrative aux enseignants, élèves et parents', () => {
+    expect(canAccessEcole({ id: 'u5', role: 'ENSEIGNANT', ecoleId: 'ecole-1' }, ECOLE)).toBe(false);
+    expect(canEditEcoleProfil({ id: 'u5', role: 'ENSEIGNANT', ecoleId: 'ecole-1' }, ECOLE)).toBe(false);
+    expect(canAccessEcole({ id: 'u6', role: 'ELEVE', ecoleId: 'ecole-1' }, ECOLE)).toBe(false);
+    expect(canAccessEcole({ id: 'u7', role: 'PARENT', ecoleId: 'ecole-1' }, ECOLE)).toBe(false);
+  });
+
   it('laisse la secrétaire consulter mais pas modifier', () => {
     const secretaire = { id: 'u4', role: 'SECRETAIRE', ecoleId: 'ecole-1' };
     expect(canAccessEcole(secretaire, ECOLE)).toBe(true);

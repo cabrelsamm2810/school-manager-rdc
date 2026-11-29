@@ -125,7 +125,7 @@ export async function loadEcoleAutorisee(user: ProfilUtilisateur, ecoleId?: stri
   if (!ecole) return { ok: false as const, status: 404, error: 'École introuvable.' };
 
   if (!canAccessEcole(user, ecole)) {
-    return { ok: false as const, status: 403, error: 'Accès refusé : cette école est hors de votre périmètre.' };
+    return { ok: false as const, status: 403, error: 'Accès refusé : votre compte n’a pas accès à cette fiche d’établissement.' };
   }
   return { ok: true as const, ecole };
 }

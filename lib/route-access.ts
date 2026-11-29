@@ -11,7 +11,10 @@ import { ROLE_RANK } from '@/lib/roles';
 /** Mapping route → rôle minimum requis. */
 export const ROUTE_MIN_ROLE: Record<string, string> = {
   '/ecoles': 'DIRECTION_ECOLE',
-  '/profil-ecole': 'ENSEIGNANT',
+  // Fiche administrative de l'école : ouverte à la direction, au promoteur et
+  // au personnel de secrétariat/comptabilité (cf. `lib/navigation.ts`), jamais
+  // aux enseignants ni aux élèves/parents.
+  '/profil-ecole': 'COMPTABLE',
   '/eleves': 'DIRECTION_ECOLE',
   '/enseignants': 'DIRECTION_ECOLE',
   '/enseignant/dashboard': 'ENSEIGNANT',
