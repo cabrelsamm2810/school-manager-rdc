@@ -72,7 +72,7 @@ export function ChatComposer({
 
   if (isRecording) {
     return (
-      <div className="shrink-0 border-t border-[#1e3a8a] bg-[#0f2540] px-2.5 py-2.5 md:px-4">
+      <div className="shrink-0 border-t border-white/[0.06] bg-[#0b1f36] px-2.5 py-2.5 md:px-4">
         <div className="flex items-center gap-2.5">
           {/* Bouton annuler */}
           <button onClick={onCancelRecording} className={clsx(iconBtn, 'bg-[#3b1220] text-red-400 hover:bg-[#7f1d3a]')} aria-label="Annuler l'enregistrement">
@@ -119,7 +119,7 @@ export function ChatComposer({
   }
 
   return (
-    <div className="relative shrink-0 border-t border-[#1e3a8a] bg-[#0f2540] px-2 py-2 md:px-3 md:py-2.5">
+    <div className="relative shrink-0 border-t border-white/[0.06] bg-[#0b1f36] px-2 py-2 md:px-3 md:py-2.5">
       {/* Inputs cachés */}
       <input
         ref={fileInputRef}

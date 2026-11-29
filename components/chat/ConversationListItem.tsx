@@ -101,7 +101,7 @@ export const ConversationListItem = memo(function ConversationListItem({
       aria-current={isActive ? 'true' : undefined}
       className={clsx(
         'sc-item group relative flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#60a5fa] focus-visible:outline-offset-2',
-        isActive ? 'bg-[#16395f]' : 'hover:bg-[#122b45] active:bg-[#16395f]'
+        isActive ? 'bg-white/[0.07]' : 'hover:bg-white/[0.04] active:bg-white/[0.07]'
       )}
     >
       {isActive && (

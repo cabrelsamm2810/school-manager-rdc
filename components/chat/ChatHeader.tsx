@@ -37,7 +37,7 @@ export function ChatHeader({
     'flex h-10 w-10 items-center justify-center rounded-full text-[#93c5fd] transition hover:bg-white/10 hover:text-white active:scale-90';
 
   return (
-    <header className="relative flex h-14 shrink-0 items-center gap-2.5 border-b border-[#1e3a8a] bg-[#0f2540] px-2 sm:px-3.5">
+    <header className="relative flex h-14 shrink-0 items-center gap-2.5 border-b border-white/[0.06] bg-[#0b1f36] px-2 sm:px-3.5">
       <button onClick={onBack} className={clsx(actionClass, 'md:hidden')} aria-label="Retour aux conversations">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
           <path d="M19 12H5M12 19l-7-7 7-7" />
