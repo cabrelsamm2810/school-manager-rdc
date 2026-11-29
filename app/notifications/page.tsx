@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { clsx } from 'clsx';
 import { AppShell } from '@/components/AppShell';
 import { Icon } from '@/components/ui/Icon';
 
@@ -13,17 +14,17 @@ type Notification = {
   createdAt: string;
 };
 
-const TYPE_CONFIG: Record<string, { icon: string; color: string; bg: string; href?: string }> = {
-  'Inscription': { icon: 'user', color: 'text-blue-600', bg: 'bg-blue-50', href: '/eleves' },
-  'Visite': { icon: 'visit', color: 'text-purple-600', bg: 'bg-purple-50', href: '/ecoles' },
-  'Évaluation': { icon: 'chart', color: 'text-amber-600', bg: 'bg-amber-50', href: '/cahier-de-cote' },
-  'Dossier': { icon: 'folder', color: 'text-teal-600', bg: 'bg-teal-50', href: '/dossiers-eleves' },
-  'Personnel': { icon: 'shield', color: 'text-slate-600', bg: 'bg-slate-100', href: '/profile' },
-  'École': { icon: 'school', color: 'text-emerald-600', bg: 'bg-emerald-50', href: '/ecoles' },
+const TYPE_ICONS: Record<string, string> = {
+  'Inscription': 'user',
+  'Visite': 'visit',
+  'Évaluation': 'chart',
+  'Dossier': 'folder',
+  'Personnel': 'shield',
+  'École': 'school',
 };
 
-function getTypeConfig(type: string) {
-  return TYPE_CONFIG[type] ?? { icon: 'bell', color: 'text-slate-500', bg: 'bg-slate-100' };
+function getTypeIcon(type: string) {
+  return TYPE_ICONS[type] ?? 'bell';
 }
 
 function formatRelativeDate(dateStr: string): string {
@@ -46,13 +47,13 @@ function formatFullDate(dateStr: string): string {
 
 function NotificationSkeleton() {
   return (
-    <div className="space-y-3">
+    <div className="divide-y divide-slate-100">
       {[...Array(4)].map((_, i) => (
-        <div key={i} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-white p-4">
-          <div className="h-11 w-11 shrink-0 animate-pulse rounded-xl bg-slate-100" />
+        <div key={i} className="flex items-start gap-3 px-4 py-3.5">
+          <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-slate-100" />
           <div className="flex-1 space-y-2">
-            <div className="h-4 w-2/3 animate-pulse rounded bg-slate-100" />
-            <div className="h-3 w-1/2 animate-pulse rounded bg-slate-50" />
+            <div className="h-3.5 w-2/5 animate-pulse rounded bg-slate-100" />
+            <div className="h-3 w-3/5 animate-pulse rounded bg-slate-50" />
           </div>
         </div>
       ))}
@@ -150,18 +151,11 @@ export default function NotificationsPage() {
     <AppShell>
       <div className="p-4 md:p-6">
         <div className="mx-auto max-w-3xl">
-          {/* ── Header ── */}
-          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold text-slate-900">Notifications</h1>
-                {unreadCount > 0 && (
-                  <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-blue-600 px-2 text-xs font-bold text-white">
-                    {unreadCount}
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 text-sm text-slate-500">
+          {/* ── En-tête ── */}
+          <header className="mb-4 flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold tracking-tight text-slate-900">Notifications</h1>
+              <p className="mt-1 text-[13px] text-slate-500">
                 {unreadCount > 0
                   ? `${unreadCount} notification${unreadCount > 1 ? 's non lues' : ' non lue'}`
                   : 'Toutes vos notifications sont lues'}
@@ -172,115 +166,113 @@ export default function NotificationsPage() {
                 type="button"
                 onClick={handleMarkAllRead}
                 disabled={markingAll}
-                className="flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
+                className="flex shrink-0 items-center gap-1.5 pb-0.5 text-[13px] font-medium text-blue-600 transition hover:text-blue-700 hover:underline disabled:opacity-50"
               >
-                {markingAll ? (
-                  <span className="btn-spinner h-4 w-4" />
-                ) : (
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                )}
+                {markingAll && <span className="btn-spinner h-3.5 w-3.5" />}
                 Tout marquer comme lu
               </button>
             )}
-          </div>
+          </header>
 
-          {/* ── Content ── */}
+          {/* ── Contenu ── */}
           {loading ? (
-            <NotificationSkeleton />
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <NotificationSkeleton />
+            </div>
           ) : error ? (
-            <div className="rounded-3xl bg-white p-10 text-center shadow-soft">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50">
-                <Icon name="bell" className="h-7 w-7 text-red-400" />
-              </div>
-              <p className="text-sm font-medium text-slate-700">Impossible de charger les notifications.</p>
+            <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">
+              <Icon name="bell" className="mx-auto h-7 w-7 text-slate-300" />
+              <p className="mt-3 text-sm font-medium text-slate-700">Impossible de charger les notifications.</p>
               <button
                 type="button"
                 onClick={fetchNotifications}
-                className="mt-4 rounded-full bg-blue-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-blue-500"
+                className="mt-4 rounded-lg border border-slate-200 px-3.5 py-1.5 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50"
               >
                 Réessayer
               </button>
             </div>
           ) : notifications.length === 0 ? (
-            <div className="rounded-3xl bg-white p-10 text-center shadow-soft">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-50">
-                <Icon name="bell" className="h-8 w-8 text-slate-300" />
-              </div>
-              <p className="text-base font-semibold text-slate-700">Aucune nouvelle notification</p>
-              <p className="mt-1 text-sm text-slate-400">Vous serez notifié des nouveautés ici.</p>
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center">
+              <Icon name="bell" className="mx-auto h-7 w-7 text-slate-300" />
+              <p className="mt-3 text-sm font-medium text-slate-700">Aucune notification</p>
+              <p className="mt-1 text-[13px] text-slate-400">Vous serez notifié des nouveautés ici.</p>
             </div>
           ) : (
-            <div className="space-y-3">
-              {notifications.map((notif) => {
-                const config = getTypeConfig(notif.type);
-                return (
-                  <div
-                    key={notif.id}
-                    className={`flex items-start gap-3 rounded-2xl border p-4 transition ${
-                      notif.lu
-                        ? 'border-slate-100 bg-white'
-                        : 'border-blue-100 bg-blue-50/40'
-                    }`}
+            <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              {notifications.map((notif) => (
+                <div
+                  key={notif.id}
+                  className={clsx(
+                    'flex items-start gap-3 px-4 py-3.5 transition-colors',
+                    notif.lu ? 'bg-white hover:bg-slate-50/70' : 'bg-blue-50/30 hover:bg-blue-50/60'
+                  )}
+                >
+                  <span
+                    className={clsx(
+                      'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
+                      notif.lu ? 'bg-slate-100 text-slate-500' : 'bg-blue-50 text-blue-600'
+                    )}
                   >
-                    {/* Icon */}
-                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${config.bg} ${config.color}`}>
-                      <Icon name={config.icon} className="h-5 w-5" />
-                    </div>
+                    <Icon name={getTypeIcon(notif.type)} className="h-[18px] w-[18px]" />
+                  </span>
 
-                    {/* Content */}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <h3 className={`truncate text-sm ${notif.lu ? 'font-medium text-slate-700' : 'font-bold text-slate-900'}`}>
-                          {notif.titre}
-                        </h3>
-                        {!notif.lu && <span className="h-2 w-2 shrink-0 rounded-full bg-blue-500" />}
-                      </div>
-                      {notif.message && (
-                        <p className="mt-0.5 text-sm text-slate-500">{notif.message}</p>
-                      )}
-                      <p className="mt-1.5 text-xs text-slate-400" title={formatFullDate(notif.createdAt)}>
-                        {formatRelativeDate(notif.createdAt)}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline gap-2">
+                      {!notif.lu && <span className="h-1.5 w-1.5 shrink-0 self-center rounded-full bg-blue-500" />}
+                      <p
+                        className={clsx(
+                          'min-w-0 flex-1 truncate text-[14px] leading-tight',
+                          notif.lu ? 'font-medium text-slate-700' : 'font-semibold text-slate-900'
+                        )}
+                      >
+                        {notif.titre}
                       </p>
+                      <span
+                        className="shrink-0 text-[11px] tabular-nums text-slate-400"
+                        title={formatFullDate(notif.createdAt)}
+                      >
+                        {formatRelativeDate(notif.createdAt)}
+                      </span>
                     </div>
+                    {notif.message && (
+                      <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-slate-500">{notif.message}</p>
+                    )}
+                  </div>
 
-                    {/* Actions */}
-                    <div className="flex shrink-0 flex-col items-center gap-2">
-                      {!notif.lu && (
-                        <button
-                          type="button"
-                          onClick={() => handleMarkAsRead(notif.id)}
-                          disabled={processingId === notif.id}
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50"
-                          aria-label="Marquer comme lu"
-                          title="Marquer comme lu"
-                        >
-                          {processingId === notif.id ? (
-                            <span className="btn-spinner h-3.5 w-3.5" />
-                          ) : (
-                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                            </svg>
-                          )}
-                        </button>
-                      )}
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    {!notif.lu && (
                       <button
                         type="button"
-                        onClick={() => handleDelete(notif.id)}
+                        onClick={() => handleMarkAsRead(notif.id)}
                         disabled={processingId === notif.id}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
-                        aria-label="Supprimer"
-                        title="Supprimer"
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-blue-600 disabled:opacity-50"
+                        aria-label="Marquer comme lu"
+                        title="Marquer comme lu"
                       >
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
+                        {processingId === notif.id ? (
+                          <span className="btn-spinner h-3.5 w-3.5" />
+                        ) : (
+                          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                        )}
                       </button>
-                    </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(notif.id)}
+                      disabled={processingId === notif.id}
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-slate-100 hover:text-slate-500 disabled:opacity-50"
+                      aria-label="Supprimer"
+                      title="Supprimer"
+                    >
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           )}
         </div>
