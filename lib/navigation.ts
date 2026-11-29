@@ -143,6 +143,7 @@ export const navigationGroups: NavGroup[] = [
       { label: 'Visites numériques', href: '/visites', icon: 'visit', minRole: 'AGENT_SOUS_PROVINCIAL' },
       { label: 'Services administratifs', href: '/services', icon: 'services', minRole: 'AGENT_SOUS_PROVINCIAL' },
       { label: 'Administration technique', href: '/admin', icon: 'shield', roles: ['SUPER_ADMIN'] },
+      { label: 'Administrateurs', href: '/admin/administrateurs', icon: 'people', roles: ['SUPER_ADMIN'] },
     ]
   },
   {

@@ -66,6 +66,7 @@ export default function AdminPage() {
           <h3 className="mb-4 font-bold text-slate-900">Actions rapides</h3>
           <div className="space-y-2">
             {[
+              { label: 'Administrateurs', href: '/admin/administrateurs' },
               { label: 'Gérer les utilisateurs', href: '/admin/users' },
               { label: 'Paramètres généraux', href: '/parametres' },
               { label: 'Provinces & territoire', href: '/provinces' },

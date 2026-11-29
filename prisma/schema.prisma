@@ -47,6 +47,10 @@ model User {
   dinacope              String   @default("")
   profilePhotoUrl       String?
   validationCode        String?
+  // Invitation d'administrateur : jeton à usage unique (empreinte SHA-256)
+  invitationToken       String?
+  invitationExpiresAt   DateTime?
+  lastLoginAt           DateTime?
   isActive              Boolean  @default(false)
   userStatus            String   @default("EN_ATTENTE")
   coordSousProvincialeId String?
@@ -69,6 +73,7 @@ model User {
   @@index([coordSousProvincialeId])
   @@index([ecoleId])
   @@index([classe])
+  @@index([invitationToken])
   @@map("users")
 }
 

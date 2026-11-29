@@ -52,6 +52,8 @@ export const ROUTE_MIN_ROLE: Record<string, string> = {
   '/coordination-sous-provinciale/ecoles-en-attente': 'COORDINATION_SOUS_PROVINCIALE',
   '/coordination-provinciale/ecoles-en-attente': 'COORDINATION_PROVINCIALE',
   '/admin/users': 'ADMIN_SCHOOL_MANAGER_RDC',
+  // Module « Administrateurs » : réservé au Super Administrateur.
+  '/admin/administrateurs': 'SUPER_ADMIN',
   '/bureaux-fonctions': 'COORDINATION_PROVINCIALE',
   '/grades': 'COORDINATION_PROVINCIALE',
   '/dossiers': 'AGENT_PROVINCIAL',
