@@ -28,6 +28,9 @@ export function middleware(request: NextRequest) {
   // Vérification du rôle via le cookie (défini à la connexion)
   const roleCookie = request.cookies.get('school_manager_role')?.value;
   if (roleCookie) {
+    // Le Super Administrateur a accès à tous les espaces (aucune restriction de rôle).
+    if (roleCookie === 'SUPER_ADMIN') return NextResponse.next();
+
     const exactRole = getExactRoleForPath(pathname);
     if (exactRole && roleCookie !== exactRole) {
       return NextResponse.redirect(new URL('/access-denied', request.url));

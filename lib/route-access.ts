@@ -116,6 +116,9 @@ export function getMinRoleForPath(pathname: string): string | undefined {
 export function canAccessPath(role: string | null | undefined, pathname: string): boolean {
   if (!role) return false;
 
+  // Le Super Administrateur voit et ouvre tous les modules de la plateforme.
+  if (role === 'SUPER_ADMIN') return true;
+
   const exactRole = getExactRoleForPath(pathname);
   if (exactRole && role !== exactRole) return false;
 

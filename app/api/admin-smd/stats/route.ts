@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   if (!user) {
     return NextResponse.json({ error: 'Non authentifié.' }, { status: 401 });
   }
-  if (user.role !== 'ADMIN_SCHOOL_MANAGER_RDC') {
+  if (user.role !== 'ADMIN_SCHOOL_MANAGER_RDC' && user.role !== 'SUPER_ADMIN') {
     return NextResponse.json({ error: 'Accès réservé à l\'Admin School Manager RDC.' }, { status: 403 });
   }
   if (!can(user.role, PERM.ADMIN_STATS)) {

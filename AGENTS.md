@@ -251,8 +251,10 @@ activate with `POST /api/auth/verify` → log in at `/login` (sets the session c
 
 ## Accès restreint par rôle exact
 
-Quatre espaces sont propres à un rôle et ne doivent pas s'ouvrir aux rôles supérieurs (SUPER_ADMIN compris) :
+Quatre espaces sont propres à un rôle et ne doivent pas s'ouvrir aux rôles supérieurs — **seule exception : le SUPER_ADMIN** :
 `/enseignant/dashboard` → `ENSEIGNANT`, `/coordination-nationale` → `COORDINATION_NATIONALE`,
+`/coordination-provinciale` → `COORDINATION_PROVINCIALE`, `/coordination-sous-provinciale` →
+`COORDINATION_SOUS_PROVINCIALE`. Trois points les garantissent :
 `/coordination-provinciale` → `COORDINATION_PROVINCIALE`, `/coordination-sous-provinciale` →
 `COORDINATION_SOUS_PROVINCIALE`. Trois points les garantissent :
 

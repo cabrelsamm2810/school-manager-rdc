@@ -168,7 +168,8 @@ export const allNavItems: NavItem[] = navigationGroups.flatMap((g) => g.items);
  * Règle unique (rang de rôle) partagée par la barre latérale et l'accueil.
  */
 export function visibleNavigationGroups(role?: string | null): NavGroup[] {
-  if (!role) return navigationGroups;
+  // Le Super Administrateur voit tous les modules de la plateforme.
+  if (!role || role === 'SUPER_ADMIN') return navigationGroups;
   return navigationGroups
     .map((group) => ({
       ...group,
