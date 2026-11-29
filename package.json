@@ -16,6 +16,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "ts-node prisma/seed.ts",
     "seed:demo-enseignant": "tsx scripts/seed-demo-enseignant.ts",
+    "seed:super-admin": "tsx scripts/seed-super-admin.ts",
     "postinstall": "prisma generate || echo 'prisma generate skipped (env vars not available yet)'"
   },
   "dependencies": {
