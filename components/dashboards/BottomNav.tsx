@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { clsx } from 'clsx';
@@ -124,6 +125,34 @@ export function BottomNav({ role, onMore }: { role?: string | null; onMore: () =
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
+  // Badge de l'onglet Chat : total des messages non lus, rafraîchi au changement de page,
+  // au retour sur l'onglet et toutes les 60 s.
+  const [unreadMessages, setUnreadMessages] = useState(0);
+  useEffect(() => {
+    let active = true;
+    async function loadUnread() {
+      try {
+        const res = await fetch('/api/chat/unread');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && typeof data.count === 'number') setUnreadMessages(data.count);
+      } catch {
+        // silencieux — un compteur indisponible ne doit pas gêner la navigation
+      }
+    }
+    loadUnread();
+    const interval = setInterval(loadUnread, 60_000);
+    function onVisible() {
+      if (document.visibilityState === 'visible') loadUnread();
+    }
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [pathname]);
+
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white/95 shadow-[0_-2px_12px_rgba(0,0,0,0.06)] backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
@@ -147,7 +176,7 @@ export function BottomNav({ role, onMore }: { role?: string | null; onMore: () =
                 )}
                 <span
                   className={clsx(
-                    'flex h-8 w-8 items-center justify-center rounded-xl transition',
+                    'relative flex h-8 w-8 items-center justify-center rounded-xl transition',
                     active ? 'bg-brand-100 ring-1 ring-brand-200' : 'bg-transparent'
                   )}
                 >
@@ -155,6 +184,11 @@ export function BottomNav({ role, onMore }: { role?: string | null; onMore: () =
                     <SchoolChatMark className={clsx('transition', active ? 'h-[19px] w-[19px]' : 'h-[18px] w-[18px]')} />
                   ) : (
                     <Icon name={tab.icon} className={clsx('transition', active ? 'h-[19px] w-[19px]' : 'h-[18px] w-[18px]')} />
+                  )}
+                  {tab.href === '/schoolchat' && unreadMessages > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                      {unreadMessages > 99 ? '99+' : unreadMessages}
+                    </span>
                   )}
                 </span>
                 <span className="w-full truncate text-center">{tab.label}</span>
