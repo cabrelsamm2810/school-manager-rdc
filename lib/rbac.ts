@@ -21,6 +21,14 @@ export function isRestrictedRole(role: string): boolean {
   return role === 'SUPER_ADMIN' || role === 'ADMIN_SCHOOL_MANAGER_RDC';
 }
 
+/**
+ * Espace enseignant : réservé au rôle ENSEIGNANT, avec la même exception que
+ * `ROUTE_EXACT_ROLE` — le Super Administrateur y accède pour supervision.
+ */
+export function isEnseignantSpaceRole(role: string): boolean {
+  return role === 'ENSEIGNANT' || role === 'SUPER_ADMIN';
+}
+
 export function hasAtLeastRole(userRole: string, requiredRole: string): boolean {
   return (ROLE_RANK[userRole] ?? 0) >= (ROLE_RANK[requiredRole] ?? 0);
 }

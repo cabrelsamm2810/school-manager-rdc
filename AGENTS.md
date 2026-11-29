@@ -268,8 +268,11 @@ Quatre espaces sont propres à un rôle et ne doivent pas s'ouvrir aux rôles su
   filtrent leurs liens avec `canAccessPath(role, href)` : plus d'alignement manuel, un lien affiché est
   toujours ouvrable. `NationalDashboard`/`ProvincialDashboard` restent alignés à la main (leurs liens sont
   conditionnés par la portée du rôle) — à revérifier si vous les modifiez. L'API d'un espace réservé porte la
-  même règle que sa page (`/api/enseignant/dashboard` → 403 si `user.role !== 'ENSEIGNANT'`, sinon un PARENT
-  lit l'effectif par classe).
+  même règle que sa page (`/api/enseignant/dashboard` → 403 si le rôle n'est ni `ENSEIGNANT` ni `SUPER_ADMIN` via
+  `isEnseignantSpaceRole()` de `lib/rbac.ts`, sinon un PARENT lit l'effectif par classe). Le SUPER_ADMIN consulte
+  donc `/enseignant/dashboard` (données nationales, cartes de pointage personnelles masquées) et les trois espaces
+  de coordination ; `/api/enseignant/*` est ouvert en lecture, tandis que le POST de `/api/enseignant/pointage`
+  reste réservé à `ENSEIGNANT`.
 
 Ces règles vivent désormais dans `lib/route-access.ts` (`ROUTE_MIN_ROLE`, `ROUTE_EXACT_ROLE`,
 `getExactRoleForPath`, `getMinRoleForPath`, `canAccessPath`), importé par `middleware.ts` (qui redirige) **et**
