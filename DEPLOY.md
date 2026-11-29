@@ -68,6 +68,10 @@ curl -X POST https://<domaine>/api/bootstrap/super-admin \
 
 Réponses : `201` compte créé, `401` jeton invalide, `409` un SUPER_ADMIN existe déjà, `503`
 `BOOTSTRAP_TOKEN` non défini.
+
+Un bloc « Amorçage du super administrateur » s'affiche aussi sur `/register` tant que
+`BOOTSTRAP_TOKEN` est défini **et** qu'aucun SUPER_ADMIN n'existe : il demande le code d'amorçage puis
+disparaît de lui-même après la création (aucune suppression de code nécessaire).
 3. **Retirer `BOOTSTRAP_TOKEN`** de Vercel et redéployer : la route répond alors `503` et ne peut plus créer de compte.
 
 **B. Script** — `SUPER_ADMIN_EMAIL=… SUPER_ADMIN_PASSWORD=… npm run seed:super-admin` avec `DATABASE_URL`

@@ -1,4 +1,5 @@
 import { RegisterLayout } from '@/components/auth/RegisterLayout';
+import { BootstrapSuperAdminCard } from '@/components/auth/BootstrapSuperAdminCard';
 
 export default function RegisterPage() {
   return (
@@ -17,6 +18,8 @@ export default function RegisterPage() {
         {/* Main card with illustration + form */}
         <div className="register-card rounded-[2rem] p-5 sm:p-8">
           <RegisterLayout />
+
+          <BootstrapSuperAdminCard />
 
           <p className="mt-6 text-center text-sm text-slate-400">
             Vous avez déjà un compte ?{' '}

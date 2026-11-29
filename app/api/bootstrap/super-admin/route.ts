@@ -27,6 +27,20 @@ function tokenMatches(provided: string | null, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/**
+ * État de l'amorçage, pour n'afficher le bloc d'inscription que lorsqu'il est
+ * encore possible de créer le premier SUPER_ADMIN. Aucune donnée sensible.
+ */
+export async function GET() {
+  if (!process.env.BOOTSTRAP_TOKEN?.trim()) {
+    return NextResponse.json({ enabled: false, superAdminExists: true });
+  }
+  const superAdminExists = Boolean(
+    await prisma.user.findFirst({ where: { role: 'SUPER_ADMIN' }, select: { id: true } })
+  );
+  return NextResponse.json({ enabled: true, superAdminExists });
+}
+
 export async function POST(request: NextRequest) {
   const expected = process.env.BOOTSTRAP_TOKEN?.trim();
   if (!expected) {
