@@ -14,8 +14,12 @@ type AdminItem = {
   postNom: string;
   prenom: string;
   telephone: string;
+  fonction: string;
+  permissions: string[];
   statut: string;
   statutPrevu: string;
+  expiresAt: string | null;
+  usedAt: string | null;
   createdAt: string;
   revokedAt: string | null;
   userId: string | null;
@@ -32,16 +36,17 @@ type ActivityEntry = {
   createdAt: string;
 };
 
-type Stats = { total: number; enAttente: number; compteCree: number; revoque: number };
+type Stats = { total: number; enAttente: number; compteCree: number; revoque: number; suspendu: number };
 
 /** État unique affiché dans la liste : autorisation + état réel du compte. */
-type UnifiedStatus = 'EN_ATTENTE' | 'UTILISE' | 'ACTIF' | 'REVOQUE';
+type UnifiedStatus = 'EN_ATTENTE' | 'UTILISE' | 'ACTIF' | 'REVOQUE' | 'SUSPENDU';
 
 const UNIFIED_STATUS_LABELS: Record<UnifiedStatus, string> = {
   EN_ATTENTE: 'En attente',
   UTILISE: 'Utilisé',
   ACTIF: 'Actif',
   REVOQUE: 'Révoqué',
+  SUSPENDU: 'Suspendu',
 };
 
 const UNIFIED_STATUS_BADGE: Record<UnifiedStatus, string> = {
@@ -49,6 +54,7 @@ const UNIFIED_STATUS_BADGE: Record<UnifiedStatus, string> = {
   UTILISE: 'bg-blue-100 text-blue-700',
   ACTIF: 'bg-green-100 text-green-700',
   REVOQUE: 'bg-red-100 text-red-700',
+  SUSPENDU: 'bg-slate-200 text-slate-700',
 };
 
 /**
@@ -58,6 +64,7 @@ const UNIFIED_STATUS_BADGE: Record<UnifiedStatus, string> = {
  */
 function unifiedStatus(item: AdminItem): UnifiedStatus {
   if (item.statut === 'REVOQUE') return 'REVOQUE';
+  if (item.statut === 'SUSPENDU') return 'SUSPENDU';
   if (item.statut === 'COMPTE_CREE') return item.user?.isActive ? 'ACTIF' : 'UTILISE';
   return 'EN_ATTENTE';
 }
@@ -139,7 +146,7 @@ export function AdminManagement() {
     }
   }
 
-  async function runAction(item: AdminItem, action: 'activer' | 'desactiver') {
+  async function runAction(item: AdminItem, action: 'activer' | 'desactiver' | 'suspendre' | 'reactiver') {
     setBusy(true);
     setError('');
     try {
@@ -150,7 +157,13 @@ export function AdminManagement() {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? 'Action impossible.');
-      setNotice(action === 'activer' ? 'Administrateur activé.' : 'Administrateur désactivé.');
+      const notices: Record<typeof action, string> = {
+        activer: 'Administrateur activé.',
+        desactiver: 'Administrateur désactivé.',
+        suspendre: 'Autorisation suspendue.',
+        reactiver: 'Autorisation réactivée.',
+      };
+      setNotice(notices[action]);
       await load();
     } catch (err) {
       setError((err as Error).message);
@@ -220,6 +233,7 @@ export function AdminManagement() {
           <option value="EN_ATTENTE">En attente</option>
           <option value="COMPTE_CREE">Compte créé</option>
           <option value="REVOQUE">Révoqué</option>
+          <option value="SUSPENDU">Suspendu</option>
         </select>
       </div>
 
@@ -273,6 +287,11 @@ export function AdminManagement() {
                     <p className="mt-0.5 text-xs text-slate-400">
                       {item.telephone || 'Téléphone non renseigné'} · Préenregistré le {formatDate(item.createdAt)}
                     </p>
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      {item.fonction || 'Fonction non renseignée'}
+                      {item.expiresAt ? ` · Autorisation jusqu’au ${formatDate(item.expiresAt)}` : ' · Sans expiration'}
+                      {item.permissions?.length ? ` · ${item.permissions.length} permission(s)` : ''}
+                    </p>
                     <p className="text-xs text-slate-400">
                       {compte ? `Compte créé le ${formatDate(compte.createdAt)}` : 'Aucun compte créé'}
                     </p>
@@ -297,17 +316,41 @@ export function AdminManagement() {
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Modifier
                         </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => runAction(item, actif ? 'desactiver' : 'activer')}
-                          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition disabled:opacity-50 ${
-                            actif ? 'border border-amber-200 text-amber-700 hover:bg-amber-50' : 'border border-green-200 text-green-700 hover:bg-green-50'
-                          }`}
-                        >
-                          <Icon name={actif ? 'lock' : 'check'} className="h-3.5 w-3.5" />
-                          {actif ? 'Désactiver' : 'Activer'}
-                        </button>
+                        {item.statut === 'EN_ATTENTE' && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => runAction(item, 'suspendre')}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-50 disabled:opacity-50"
+                          >
+                            <Icon name="lock" className="h-3.5 w-3.5" />
+                            Suspendre
+                          </button>
+                        )}
+                        {item.statut === 'SUSPENDU' && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => runAction(item, 'reactiver')}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-green-200 px-3 py-2 text-xs font-semibold text-green-700 transition hover:bg-green-50 disabled:opacity-50"
+                          >
+                            <Icon name="check" className="h-3.5 w-3.5" />
+                            Réactiver
+                          </button>
+                        )}
+                        {item.statut === 'COMPTE_CREE' && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => runAction(item, actif ? 'desactiver' : 'activer')}
+                            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition disabled:opacity-50 ${
+                              actif ? 'border border-amber-200 text-amber-700 hover:bg-amber-50' : 'border border-green-200 text-green-700 hover:bg-green-50'
+                            }`}
+                          >
+                            <Icon name={actif ? 'lock' : 'check'} className="h-3.5 w-3.5" />
+                            {actif ? 'Désactiver' : 'Activer'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           disabled={busy}
@@ -356,6 +399,9 @@ export function AdminManagement() {
           prenom: modal.item.prenom,
           telephone: modal.item.telephone,
           email: modal.item.email,
+          fonction: modal.item.fonction ?? '',
+          permissions: modal.item.permissions ?? [],
+          expiresAt: modal.item.expiresAt ? modal.item.expiresAt.slice(0, 10) : '',
           statutPrevu: modal.item.statutPrevu === 'INACTIF' ? 'INACTIF' : 'ACTIF',
         } : null}
         busy={busy}

@@ -945,6 +945,7 @@ enum AdminAuthorizationStatus {
   EN_ATTENTE
   COMPTE_CREE
   REVOQUE
+  SUSPENDU
 }
 
 /// Préenregistrement (allowlist) d'une adresse Gmail autorisée par le
@@ -958,9 +959,20 @@ model AdminPreRegistration {
   prenom      String
   telephone   String                  @default("")
   role        Role                    @default(ADMIN_SCHOOL_MANAGER_RDC)
+  /// Fonction accordée avec l'autorisation (reprise sur le compte créé).
+  fonction    String                  @default("")
+  /// Permissions accordées avec l'autorisation (documentaires, affichées au Super Admin).
+  permissions String[]                @default([])
   /// Statut d'activation prévu par le Super Admin : ACTIF | INACTIF
   statutPrevu String                  @default("ACTIF")
   statut      AdminAuthorizationStatus @default(EN_ATTENTE)
+  /// Date limite d'utilisation de l'autorisation (null = sans expiration).
+  expiresAt   DateTime?
+  /// Date à laquelle l'autorisation a été consommée par une inscription.
+  usedAt      DateTime?
+  /// État du code OTP envoyé au Gmail préenregistré (jamais exposé au client).
+  otpState    String?
+  otpIssuedAt DateTime?
   createdById String?
   createdBy   User?                   @relation("AdminPreRegistrationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   userId      String?                 @unique

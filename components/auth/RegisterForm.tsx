@@ -20,6 +20,7 @@ import {
 } from '@/lib/meta-data';
 import { ProfilePhotoUpload } from '@/components/auth/ProfilePhotoUpload';
 import { SchoolSelector } from '@/components/auth/SchoolSelector';
+import { AdminSignupForm } from '@/components/auth/AdminSignupForm';
 
 const STEP_LABELS = ['Institution', 'Structure', 'Fonction', 'Informations', 'Compte', 'Vérification'];
 
@@ -363,6 +364,11 @@ export function RegisterForm({ onStepChange }: { onStepChange?: (step: number) =
   const needsLocation = ROLES_NEEDING_LOCATION.has(form.role);
   const needsEducProvince = ROLES_NEEDING_EDUC_PROVINCE.has(form.role);
 
+  // L'administrateur School Manager RDC suit un parcours dédié : vérification
+  // du Gmail préenregistré, formulaire verrouillé puis code OTP.
+  if (isAdminSmd) {
+    return <AdminSignupForm onCancel={() => setForm({ ...emptyForm })} />;
+  }
 
   if (success) {
     return (

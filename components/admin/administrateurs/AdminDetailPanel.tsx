@@ -2,6 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { ADMIN_PERMISSION_OPTIONS } from '@/lib/admin-registration';
+
+const PERMISSION_LABELS: Record<string, string> = Object.fromEntries(
+  ADMIN_PERMISSION_OPTIONS.map((option) => [option.value, option.label] as [string, string]),
+);
 
 type HistoryEntry = {
   id: string;
@@ -20,8 +25,12 @@ type Detail = {
   postNom: string;
   prenom: string;
   telephone: string;
+  fonction: string;
+  permissions: string[];
   statut: string;
   statutPrevu: string;
+  expiresAt: string | null;
+  usedAt: string | null;
   createdAt: string;
   revokedAt: string | null;
   user: { id: string; email: string; isActive: boolean; userStatus: string; createdAt: string } | null;
@@ -32,12 +41,14 @@ const STATUS_BADGE: Record<string, string> = {
   EN_ATTENTE: 'bg-amber-100 text-amber-700',
   COMPTE_CREE: 'bg-green-100 text-green-700',
   REVOQUE: 'bg-red-100 text-red-700',
+  SUSPENDU: 'bg-slate-200 text-slate-700',
 };
 
 export const STATUT_LABELS: Record<string, string> = {
   EN_ATTENTE: 'En attente',
   COMPTE_CREE: 'Compte créé',
   REVOQUE: 'Révoqué',
+  SUSPENDU: 'Suspendu',
 };
 
 function formatDateTime(value: string): string {
@@ -114,9 +125,12 @@ export function AdminDetailPanel({ id, onClose }: { id: string | null; onClose: 
                     { label: 'Post-nom', value: detail.postNom || '—' },
                     { label: 'Téléphone', value: detail.telephone || '—' },
                     { label: 'Rôle', value: 'Admin School Manager RDC' },
+                    { label: 'Fonction', value: detail.fonction || '—' },
                     { label: 'Activation prévue', value: detail.statutPrevu === 'INACTIF' ? 'Inactive (activation manuelle)' : 'Active après vérification' },
+                    { label: 'Autorisation valable', value: detail.expiresAt ? `Jusqu’au ${formatDateTime(detail.expiresAt)}` : 'Sans expiration' },
                     { label: 'Préenregistré le', value: formatDateTime(detail.createdAt) },
                     { label: 'Préenregistré par', value: detail.createdBy ? `${detail.createdBy.prenom} ${detail.createdBy.nom}` : '—' },
+                    ...(detail.usedAt ? [{ label: 'Inscription effectuée le', value: formatDateTime(detail.usedAt) }] : []),
                     ...(detail.revokedAt ? [{ label: 'Révoqué le', value: formatDateTime(detail.revokedAt) }] : []),
                   ].map((row) => (
                     <div key={row.label} className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 last:border-0 last:pb-0">
@@ -125,6 +139,20 @@ export function AdminDetailPanel({ id, onClose }: { id: string | null; onClose: 
                     </div>
                   ))}
                 </dl>
+                <div className="mt-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Permissions accordées</p>
+                  {detail.permissions?.length ? (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {detail.permissions.map((permission) => (
+                        <span key={permission} className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700">
+                          {PERMISSION_LABELS[permission] ?? permission}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-sm text-slate-500">Aucune permission spécifique.</p>
+                  )}
+                </div>
               </div>
 
               <div className="rounded-2xl border border-slate-200 p-4">

@@ -80,20 +80,6 @@ const allowedRegistration = {
   telephone: '+243810000000',
 };
 
-const createdUser = {
-  id: 'user-1',
-  nom: 'Kabeya',
-  postNom: 'wa Mukendi',
-  prenom: 'Jean',
-  email: 'jean.kabeya@gmail.com',
-  role: ADMIN_ROLE,
-  isActive: false,
-  userStatus: 'EN_ATTENTE',
-  passwordHash: 'hashed',
-  validationCode: 'secret-state',
-  createdAt: new Date(),
-};
-
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.hashPassword.mockResolvedValue('hashed');
@@ -133,7 +119,7 @@ describe('validations Gmail et identité', () => {
     const absent = evaluateAdminAuthorization(null, input);
     expect(absent.ok).toBe(false);
     if (!absent.ok) expect(absent.error).toBe(
-      "Cette adresse Gmail n'est pas autorisée à créer un compte administrateur. Veuillez contacter le Super Administrateur de School Manager RDC.",
+      "Cette adresse Gmail n'est pas préenregistrée ou autorisée par le Super Administrateur. Veuillez contacter l'administration de School Manager RDC.",
     );
     expect(absent.ok === false && absent.error).toBe(ADMIN_NOT_AUTHORIZED_MESSAGE);
 
@@ -170,10 +156,13 @@ describe('validations Gmail et identité', () => {
     expect(missingName.success).toBe(false);
 
     expect(adminSignupSchema.safeParse({
-      nom: 'Kabeya', prenom: 'Jean', email: 'jean@gmail.com', password: 'MotDePasse2026',
+      email: 'jean@gmail.com', code: '123456', password: 'MotDePasse2026',
     }).success).toBe(true);
     expect(adminSignupSchema.safeParse({
-      nom: 'Kabeya', prenom: 'Jean', email: 'jean@gmail.com', password: 'court',
+      email: 'jean@gmail.com', code: '123456', password: 'court',
+    }).success).toBe(false);
+    expect(adminSignupSchema.safeParse({
+      email: 'jean@gmail.com', code: '12', password: 'MotDePasse2026',
     }).success).toBe(false);
   });
 });
@@ -203,87 +192,23 @@ describe('RBAC — administration réservée au SUPER_ADMIN', () => {
   });
 });
 
-/* ── 3. Inscription administrateur (contrôles serveur) ── */
+/* ── 3. Le formulaire public ne crée plus de compte administrateur ── */
 
-describe('inscription Admin School Manager RDC', () => {
-  it('refuse une adresse absente de l’allowlist avec le message exact', async () => {
-    mocks.preRegFindFirst.mockResolvedValue(null);
+describe('inscription administrateur via le formulaire public', () => {
+  it('renvoie vers le parcours Gmail + OTP sans créer de compte', async () => {
     const response = await registerRoute(post('register', adminSignup));
     const body = await response.json();
 
     expect(response.status).toBe(400);
-    expect(body.error).toBe(
-      "Cette adresse Gmail n'est pas autorisée à créer un compte administrateur. Veuillez contacter le Super Administrateur de School Manager RDC.",
-    );
+    expect(body.error).toContain('Gmail préenregistrée');
     expect(mocks.userCreate).not.toHaveBeenCalled();
+    expect(mocks.preRegUpdate).not.toHaveBeenCalled();
   });
 
-  it('refuse une adresse non Gmail', async () => {
+  it('refuse une adresse non Gmail sans consulter l’allowlist', async () => {
     const response = await registerRoute(post('register', { ...adminSignup, email: 'jean@yahoo.fr' }));
     expect(response.status).toBe(400);
-    expect((await response.json()).error).toBe(ADMIN_NOT_AUTHORIZED_MESSAGE);
     expect(mocks.preRegFindFirst).not.toHaveBeenCalled();
-  });
-
-  it('refuse une autorisation révoquée', async () => {
-    mocks.preRegFindFirst.mockResolvedValue({ ...allowedRegistration, statut: 'REVOQUE' });
-    const response = await registerRoute(post('register', adminSignup));
-    expect(response.status).toBe(400);
-    expect((await response.json()).error).toBe(ADMIN_NOT_AUTHORIZED_MESSAGE);
-    expect(mocks.userCreate).not.toHaveBeenCalled();
-  });
-
-  it('refuse des noms qui ne correspondent pas au préenregistrement', async () => {
-    mocks.preRegFindFirst.mockResolvedValue(allowedRegistration);
-    const response = await registerRoute(post('register', { ...adminSignup, nom: 'Kabila' }));
-    expect(response.status).toBe(400);
-    expect((await response.json()).error).toBe(ADMIN_NAMES_MISMATCH_MESSAGE);
-    expect(mocks.userCreate).not.toHaveBeenCalled();
-  });
-
-  it('refuse un second compte pour le même Gmail', async () => {
-    mocks.preRegFindFirst.mockResolvedValue({ ...allowedRegistration, statut: 'COMPTE_CREE' });
-    mocks.userFindFirst.mockResolvedValue({ ...createdUser, isActive: true });
-    const response = await registerRoute(post('register', adminSignup));
-    expect(response.status).toBe(400);
-    expect((await response.json()).error).toBe('Un compte existe déjà avec cet email.');
-    expect(mocks.userCreate).not.toHaveBeenCalled();
-  });
-
-  it('crée un compte inactif avec le rôle ADMIN_SCHOOL_MANAGER_RDC imposé par le serveur', async () => {
-    mocks.preRegFindFirst.mockResolvedValue(allowedRegistration);
-    mocks.userCreate.mockResolvedValue(createdUser);
-
-    const response = await registerRoute(post('register', {
-      ...adminSignup,
-      // Le navigateur tente d'imposer un autre rôle et un statut déjà actif.
-      role: ADMIN_ROLE,
-      isActive: true,
-      userStatus: 'ACTIF',
-      typeInstitution: 'PUBLIQUE',
-      provinceAdministrative: 'Kinshasa',
-    }));
-    const body = await response.json();
-
-    expect(response.status).toBe(201);
-    expect(body.user.role).toBe(ADMIN_ROLE);
-    expect(body.user.passwordHash).toBeUndefined();
-    expect(body.user.validationCode).toBeUndefined();
-    expect(body.verificationEmailSent).toBe(true);
-
-    const created = mocks.userCreate.mock.calls[0][0].data;
-    expect(created.role).toBe(ADMIN_ROLE);
-    expect(created.isActive).toBe(false);
-    expect(created.userStatus).toBe('EN_ATTENTE');
-    expect(created.email).toBe('jean.kabeya@gmail.com');
-    expect(created.typeInstitution).toBe('');
-    expect(created.provinceAdministrative).toBe('');
-    expect(created.validationCode).toBeTruthy();
-    expect(mocks.preRegUpdate).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: 'pre-1' },
-      data: expect.objectContaining({ statut: 'COMPTE_CREE', userId: 'user-1' }),
-    }));
-    expect(mocks.auditCreate).toHaveBeenCalled();
   });
 });
 

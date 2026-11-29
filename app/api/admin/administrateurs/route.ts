@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
   const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get('pageSize') || '20', 10)));
 
   const where: Record<string, unknown> = {};
-  if (statut && ['EN_ATTENTE', 'COMPTE_CREE', 'REVOQUE'].includes(statut)) where.statut = statut;
+  if (statut && ['EN_ATTENTE', 'COMPTE_CREE', 'REVOQUE', 'SUSPENDU'].includes(statut)) where.statut = statut;
   if (search) {
     where.OR = [
       { email: { contains: search, mode: 'insensitive' } },
@@ -47,7 +47,8 @@ export async function GET(request: NextRequest) {
       take: pageSize,
       select: {
         id: true, email: true, nom: true, postNom: true, prenom: true, telephone: true,
-        role: true, statut: true, statutPrevu: true, createdAt: true, updatedAt: true,
+        role: true, fonction: true, permissions: true, statut: true, statutPrevu: true,
+        expiresAt: true, usedAt: true, createdAt: true, updatedAt: true,
         revokedAt: true, userId: true,
         user: { select: { id: true, isActive: true, userStatus: true, role: true, createdAt: true } },
         createdBy: { select: { nom: true, prenom: true } },
@@ -78,6 +79,7 @@ export async function GET(request: NextRequest) {
       enAttente: counts['EN_ATTENTE'] ?? 0,
       compteCree: counts['COMPTE_CREE'] ?? 0,
       revoque: counts['REVOQUE'] ?? 0,
+      suspendu: counts['SUSPENDU'] ?? 0,
     },
     recentActivity,
   });
@@ -119,11 +121,17 @@ export async function POST(request: NextRequest) {
       prenom: parsed.data.prenom,
       telephone: parsed.data.telephone ?? '',
       role: ADMIN_ROLE,
+      fonction: parsed.data.fonction ?? '',
+      permissions: parsed.data.permissions ?? [],
       statutPrevu: parsed.data.statutPrevu,
       statut: 'EN_ATTENTE',
+      expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
       createdById: guard.user.id,
     },
-    select: { id: true, email: true, nom: true, postNom: true, prenom: true, statut: true, statutPrevu: true },
+    select: {
+      id: true, email: true, nom: true, postNom: true, prenom: true, fonction: true,
+      permissions: true, statut: true, statutPrevu: true, expiresAt: true,
+    },
   });
 
   await logAudit({
@@ -132,7 +140,7 @@ export async function POST(request: NextRequest) {
     module: ADMIN_AUDIT_MODULE,
     resource: email,
     resourceId: created.id,
-    details: `Préenregistrement de ${created.prenom} ${created.nom} (${email}) — activation prévue : ${created.statutPrevu}.`,
+    details: `Préenregistrement de ${created.prenom} ${created.nom} (${email}) — activation prévue : ${created.statutPrevu}${created.expiresAt ? `, valable jusqu’au ${created.expiresAt.toISOString().slice(0, 10)}` : ''}.`,
     ipAddress: getClientIP(request),
   });
 

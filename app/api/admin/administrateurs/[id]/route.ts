@@ -66,9 +66,15 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       postNom: parsed.data.postNom ?? '',
       prenom: parsed.data.prenom,
       telephone: parsed.data.telephone ?? '',
+      fonction: parsed.data.fonction ?? '',
+      permissions: parsed.data.permissions ?? [],
       statutPrevu: parsed.data.statutPrevu,
+      expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
     },
-    select: { id: true, email: true, nom: true, postNom: true, prenom: true, telephone: true, statut: true, statutPrevu: true },
+    select: {
+      id: true, email: true, nom: true, postNom: true, prenom: true, telephone: true,
+      fonction: true, permissions: true, statut: true, statutPrevu: true, expiresAt: true,
+    },
   });
 
   await logAudit({
@@ -77,7 +83,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     module: ADMIN_AUDIT_MODULE,
     resource: administrateur.email,
     resourceId: administrateur.id,
-    details: `Modification de ${administrateur.prenom} ${administrateur.nom} (${administrateur.email}) — activation prévue : ${administrateur.statutPrevu}.`,
+    details: `Modification de ${administrateur.prenom} ${administrateur.nom} (${administrateur.email}) — activation prévue : ${administrateur.statutPrevu}${administrateur.expiresAt ? `, valable jusqu’au ${administrateur.expiresAt.toISOString().slice(0, 10)}` : ''}.`,
     ipAddress: getClientIP(request),
   });
 

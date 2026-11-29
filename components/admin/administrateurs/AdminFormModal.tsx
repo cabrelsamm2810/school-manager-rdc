@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { ADMIN_PERMISSION_OPTIONS } from '@/lib/admin-registration';
 
 const inputClass = 'w-full rounded-xl border border-slate-300 px-3 py-2.5 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20';
 const labelClass = 'mb-1.5 block text-sm font-medium text-slate-700';
@@ -12,11 +13,15 @@ export type AdminFormValues = {
   prenom: string;
   telephone: string;
   email: string;
+  fonction: string;
+  permissions: string[];
+  expiresAt: string;
   statutPrevu: 'ACTIF' | 'INACTIF';
 };
 
 const emptyForm: AdminFormValues = {
-  nom: '', postNom: '', prenom: '', telephone: '', email: '', statutPrevu: 'ACTIF',
+  nom: '', postNom: '', prenom: '', telephone: '', email: '',
+  fonction: '', permissions: [], expiresAt: '', statutPrevu: 'ACTIF',
 };
 
 /**
@@ -126,6 +131,52 @@ export function AdminFormModal({
                 ? 'L’adresse Gmail d’une autorisation ne peut pas être modifiée.'
                 : 'Cette adresse sera la seule autorisée à créer ce compte administrateur.'}
             </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className={labelClass} htmlFor="admin-fonction">Fonction</label>
+              <input
+                id="admin-fonction"
+                className={inputClass}
+                placeholder="ex. Gestionnaire des comptes"
+                value={form.fonction}
+                onChange={(e) => setForm((c) => ({ ...c, fonction: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="admin-expiration">Autorisation valable jusqu’au</label>
+              <input
+                id="admin-expiration"
+                type="date"
+                className={inputClass}
+                value={form.expiresAt}
+                onChange={(e) => setForm((c) => ({ ...c, expiresAt: e.target.value }))}
+              />
+              <p className="mt-1 text-xs text-slate-500">Vide = sans expiration.</p>
+            </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>Permissions accordées</label>
+            <div className="grid gap-1.5 rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
+              {ADMIN_PERMISSION_OPTIONS.map((option) => (
+                <label key={option.value} className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    checked={form.permissions.includes(option.value)}
+                    onChange={(e) => setForm((c) => ({
+                      ...c,
+                      permissions: e.target.checked
+                        ? [...c.permissions, option.value]
+                        : c.permissions.filter((value) => value !== option.value),
+                    }))}
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
           </div>
 
           <div>
