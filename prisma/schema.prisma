@@ -48,6 +48,8 @@ model User {
   profilePhotoUrl       String?
   validationCode        String?
   isActive              Boolean  @default(false)
+  /// Compte principal du propriétaire : ni rétrogradé, ni désactivé, ni supprimé.
+  isPrimaryOwner        Boolean  @default(false)
   userStatus            String   @default("EN_ATTENTE")
   coordSousProvincialeId String?
   coordSousProvinciale  CoordSousProvinciale? @relation(fields: [coordSousProvincialeId], references: [id], onDelete: SetNull)

@@ -16,6 +16,7 @@ type Etat = 'inconnu' | 'cache' | 'visible' | 'cree';
  */
 export function BootstrapSuperAdminCard() {
   const [etat, setEtat] = useState<Etat>('inconnu');
+  const [ownerEmail, setOwnerEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ code: '', nom: '', postNom: '', prenom: '', email: '', password: '' });
@@ -26,6 +27,10 @@ export function BootstrapSuperAdminCard() {
       .then((r) => r.json())
       .then((data) => {
         if (!actif) return;
+        if (data?.ownerEmail) {
+          setOwnerEmail(data.ownerEmail);
+          setForm((prev) => ({ ...prev, email: prev.email || data.ownerEmail }));
+        }
         setEtat(data?.enabled && !data?.superAdminExists ? 'visible' : 'cache');
       })
       .catch(() => actif && setEtat('cache'));
@@ -103,8 +108,9 @@ export function BootstrapSuperAdminCard() {
           <input id="boot-prenom" required value={form.prenom} onChange={update('prenom')} className={inputClass} />
         </div>
         <div>
-          <label className={labelClass} htmlFor="boot-email">Email</label>
-          <input id="boot-email" type="email" required value={form.email} onChange={update('email')} className={inputClass} />
+          <label className={labelClass} htmlFor="boot-email">Email du propriétaire</label>
+          <input id="boot-email" type="email" required readOnly value={form.email} className={inputClass} />
+          <p className="mt-1 text-xs text-amber-800">Seul {ownerEmail} est autorisé à l&apos;amorçage.</p>
         </div>
         <div className="sm:col-span-2">
           <label className={labelClass} htmlFor="boot-password">Mot de passe (8 caractères minimum)</label>

@@ -12,8 +12,9 @@ const createSchema = z.object({
   email: z.string().trim().email('L\u2019email est invalide.'),
   telephone: z.string().trim().optional().or(z.literal('')),
   password: z.string().min(8, 'Le mot de passe doit faire au moins 8 caractères.'),
+  // SUPER_ADMIN n'est jamais attribuable ici : seul l'amorçage le crée.
   role: z.enum([
-    'SUPER_ADMIN', 'COORDINATION_NATIONALE', 'COORDINATION_PROVINCIALE',
+    'COORDINATION_NATIONALE', 'COORDINATION_PROVINCIALE',
     'AGENT_PROVINCIAL', 'COORDINATION_SOUS_PROVINCIALE', 'AGENT_SOUS_PROVINCIAL',
     'DIRECTION_ECOLE', 'ENSEIGNANT', 'PARENT', 'ELEVE'
   ]),

@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'crypto';
 import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { hashPassword } from '@/lib/auth';
+import { bootstrapOwnerEmail } from '@/lib/primary-account';
 
 /**
  * Amorçage ponctuel du premier SUPER_ADMIN sur une base neuve.
@@ -11,6 +12,9 @@ import { hashPassword } from '@/lib/auth';
  * `?token=`) et neutralisé dès qu'un SUPER_ADMIN existe : la route ne peut donc
  * créer qu'un seul compte, et seulement si l'exploitant connaît le jeton.
  * Sans BOOTSTRAP_TOKEN défini, la route répond 503.
+ *
+ * Seul le Gmail du propriétaire est accepté (BOOTSTRAP_OWNER_EMAIL, par défaut
+ * cabrelsamm2822@gmail.com) ; le compte créé est marqué `isPrimaryOwner`.
  */
 const schema = z.object({
   email: z.string().trim().toLowerCase().email('Email invalide.'),
@@ -32,13 +36,14 @@ function tokenMatches(provided: string | null, expected: string): boolean {
  * encore possible de créer le premier SUPER_ADMIN. Aucune donnée sensible.
  */
 export async function GET() {
+  const ownerEmail = bootstrapOwnerEmail();
   if (!process.env.BOOTSTRAP_TOKEN?.trim()) {
-    return NextResponse.json({ enabled: false, superAdminExists: true });
+    return NextResponse.json({ enabled: false, superAdminExists: true, ownerEmail });
   }
   const superAdminExists = Boolean(
     await prisma.user.findFirst({ where: { role: 'SUPER_ADMIN' }, select: { id: true } })
   );
-  return NextResponse.json({ enabled: true, superAdminExists });
+  return NextResponse.json({ enabled: true, superAdminExists, ownerEmail });
 }
 
 export async function POST(request: NextRequest) {
@@ -60,6 +65,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Données invalides.' }, { status: 400 });
   }
   const { email, password, nom, postNom, prenom } = parsed.data;
+
+  // Seul le Gmail du propriétaire peut devenir SUPER_ADMIN par cette route.
+  if (email !== bootstrapOwnerEmail()) {
+    return NextResponse.json(
+      { error: 'Cet email n’est pas celui du propriétaire autorisé à l’amorçage.' },
+      { status: 403 }
+    );
+  }
 
   const existingSuperAdmin = await prisma.user.findFirst({
     where: { role: 'SUPER_ADMIN' },
@@ -91,6 +104,7 @@ export async function POST(request: NextRequest) {
       postNom,
       prenom,
       role: 'SUPER_ADMIN',
+      isPrimaryOwner: true,
       isActive: true,
       userStatus: 'ACTIF',
       validationCode: null,
