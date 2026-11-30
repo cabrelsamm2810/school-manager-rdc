@@ -102,6 +102,17 @@ Le schéma doit être à jour au préalable : `npx prisma db push` avec `DIRECT_
 ### `Can't reach database server`
 → `DATABASE_URL` ou `DIRECT_URL` est incorrecte. Vérifier le format et les credentials Supabase.
 
+### `Authentication failed … the provided database credentials for 'postgres' are not valid`
+→ Le mot de passe de la base n'est plus le bon (régénéré dans Supabase, ou recopié partiellement) : les deux URL
+portent encore l'ancien. Supabase > Project Settings > Database > **Reset database password**, puis recopier la
+même valeur dans `DATABASE_URL` **et** `DIRECT_URL` (Production **et** Preview), et redéployer.
+
+### `The provided arguments are not supported in database URL`
+→ La valeur contient des guillemets ou un antislash parasites (copier-coller de `DATABASE_URL="…\"`). Coller
+l'URL **brute** : elle commence par `postgresql://` et finit par le dernier paramètre (ex. `pgbouncer=true`),
+sans `"` ni `\`. Rappel des hôtes : pooler `…pooler.supabase.com` port `6543` = transaction (runtime),
+port `5432` = session ; connexion directe `db.<ref>.supabase.co:5432`.
+
 ### Fichiers non accessibles (404 sur /api/files/...)
 → Les variables R2 ne sont pas définies. Sans stockage configuré, l'app retombe sur `public/uploads` qui n'existe pas sur Vercel (système de fichiers éphémère). Définir les variables R2.
 
