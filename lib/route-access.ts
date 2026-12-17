@@ -11,6 +11,10 @@ import { ROLE_RANK } from '@/lib/roles';
 /** Mapping route → rôle minimum requis. */
 export const ROUTE_MIN_ROLE: Record<string, string> = {
   '/ecoles': 'DIRECTION_ECOLE',
+  // Fiche administrative de l'école : ouverte à la direction, au promoteur et
+  // au personnel de secrétariat/comptabilité (cf. `lib/navigation.ts`), jamais
+  // aux enseignants ni aux élèves/parents.
+  '/profil-ecole': 'COMPTABLE',
   '/eleves': 'DIRECTION_ECOLE',
   '/enseignants': 'DIRECTION_ECOLE',
   '/enseignant/dashboard': 'ENSEIGNANT',
@@ -51,6 +55,8 @@ export const ROUTE_MIN_ROLE: Record<string, string> = {
   '/coordination-sous-provinciale/ecoles-en-attente': 'COORDINATION_SOUS_PROVINCIALE',
   '/coordination-provinciale/ecoles-en-attente': 'COORDINATION_PROVINCIALE',
   '/admin/users': 'ADMIN_SCHOOL_MANAGER_RDC',
+  // Module « Administrateurs » : réservé au Super Administrateur.
+  '/admin/administrateurs': 'SUPER_ADMIN',
   '/bureaux-fonctions': 'COORDINATION_PROVINCIALE',
   '/grades': 'COORDINATION_PROVINCIALE',
   '/dossiers': 'AGENT_PROVINCIAL',
@@ -71,6 +77,9 @@ export const ROUTE_MIN_ROLE: Record<string, string> = {
  */
 export const ROUTE_EXACT_ROLE: Record<string, string> = {
   '/enseignant/dashboard': 'ENSEIGNANT',
+  // Le scanner élève est réservé au rôle ENSEIGNANT, exactement comme
+  // `/api/enseignant/scan-eleve` (403 pour tout autre rôle).
+  '/scanner-eleve': 'ENSEIGNANT',
   '/coordination-nationale': 'COORDINATION_NATIONALE',
   '/coordination-provinciale': 'COORDINATION_PROVINCIALE',
   '/agent-provincial': 'AGENT_PROVINCIAL',

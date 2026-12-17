@@ -234,7 +234,7 @@ export const ChatBubble = memo(function ChatBubble({
             'relative text-[14px] leading-relaxed transition',
             isMe
               ? 'bg-gradient-to-br from-[#2563eb] to-[#1d4ed8] text-white shadow-[0_1px_3px_rgba(29,78,216,0.25)]'
-              : 'bg-[#132f4c] text-white shadow-[0_1px_2px_rgba(0,0,0,0.2)] ring-1 ring-[#1e3a8a]/60',
+              : 'bg-[#122b45] text-white shadow-[0_1px_2px_rgba(0,0,0,0.2)] ring-1 ring-white/5',
             // Coins arrondis élégants — le dernier message d'un groupe a un coin "pointe"
             isMe
               ? isConsecutive && !isLastInGroup

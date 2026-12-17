@@ -1,4 +1,5 @@
 import { ROLE_RANK } from '@/lib/rbac';
+import { canAccessPath } from '@/lib/route-access';
 
 export type NavItem = {
   label: string;
@@ -31,6 +32,13 @@ export const navigationGroups: NavGroup[] = [
     ]
   },
   {
+    title: 'Communication',
+    items: [
+      { label: 'Notifications', href: '/notifications', icon: 'bell', excludeRoles: ['ENSEIGNANT', 'PROMOTEUR', 'SECRETAIRE', 'COMPTABLE'] },
+      { label: 'SchoolChat', href: '/schoolchat', icon: 'chat', excludeRoles: ['ENSEIGNANT', 'PROMOTEUR', 'SECRETAIRE', 'COMPTABLE'] },
+    ]
+  },
+  {
     title: 'Espace enseignant',
     items: [
       { label: 'Tableau de bord', href: '/enseignant/dashboard', icon: 'home', roles: ['ENSEIGNANT'] },
@@ -49,6 +57,7 @@ export const navigationGroups: NavGroup[] = [
     title: 'Gestion scolaire',
     items: [
       { label: 'Écoles', href: '/ecoles', icon: 'school', minRole: 'DIRECTION_ECOLE', excludeRoles: ['AGENT_PROVINCIAL'] },
+      { label: 'Profil de l’école', href: '/profil-ecole', icon: 'building', minRole: 'DIRECTION_ECOLE', excludeRoles: ['AGENT_PROVINCIAL'] },
       { label: 'Élèves', href: '/eleves', icon: 'users', minRole: 'DIRECTION_ECOLE', excludeRoles: ['AGENT_PROVINCIAL'] },
       { label: 'Enseignants', href: '/enseignants', icon: 'teacher', minRole: 'DIRECTION_ECOLE', excludeRoles: ['AGENT_PROVINCIAL'] },
       { label: 'Cahier de cote', href: '/cahier-de-cote', icon: 'notebook', minRole: 'ENSEIGNANT', excludeRoles: ['ENSEIGNANT', 'AGENT_PROVINCIAL'] },
@@ -74,6 +83,7 @@ export const navigationGroups: NavGroup[] = [
     items: [
       { label: 'Tableau de bord', href: '/promoteur', icon: 'home', roles: ['PROMOTEUR'] },
       { label: 'Mon école', href: '/ecoles', icon: 'school', roles: ['PROMOTEUR'] },
+      { label: 'Profil de l’école', href: '/profil-ecole', icon: 'building', roles: ['PROMOTEUR'] },
       { label: 'Élèves', href: '/eleves', icon: 'users', roles: ['PROMOTEUR'] },
       { label: 'Enseignants', href: '/enseignants', icon: 'teacher', roles: ['PROMOTEUR'] },
       { label: 'SchoolChat', href: '/schoolchat', icon: 'chat', roles: ['PROMOTEUR'] },
@@ -84,6 +94,7 @@ export const navigationGroups: NavGroup[] = [
     title: 'Espace secrétaire',
     items: [
       { label: 'Tableau de bord', href: '/secretaire', icon: 'home', roles: ['SECRETAIRE'] },
+      { label: 'Profil de l’école', href: '/profil-ecole', icon: 'building', roles: ['SECRETAIRE'] },
       { label: 'Élèves', href: '/eleves', icon: 'users', roles: ['SECRETAIRE'] },
       { label: 'Dossiers des élèves', href: '/dossiers-eleves', icon: 'folder', roles: ['SECRETAIRE'] },
       { label: 'Visites numériques', href: '/visites', icon: 'visit', roles: ['SECRETAIRE'] },
@@ -95,6 +106,7 @@ export const navigationGroups: NavGroup[] = [
     title: 'Espace comptable',
     items: [
       { label: 'Tableau de bord', href: '/comptable', icon: 'home', roles: ['COMPTABLE'] },
+      { label: 'Profil de l’école', href: '/profil-ecole', icon: 'building', roles: ['COMPTABLE'] },
       { label: 'Paiements', href: '/paiements', icon: 'card', roles: ['COMPTABLE'] },
       { label: 'Élèves', href: '/eleves', icon: 'users', roles: ['COMPTABLE'] },
       { label: 'SchoolChat', href: '/schoolchat', icon: 'chat', roles: ['COMPTABLE'] },
@@ -132,13 +144,7 @@ export const navigationGroups: NavGroup[] = [
       { label: 'Visites numériques', href: '/visites', icon: 'visit', minRole: 'AGENT_SOUS_PROVINCIAL' },
       { label: 'Services administratifs', href: '/services', icon: 'services', minRole: 'AGENT_SOUS_PROVINCIAL' },
       { label: 'Administration technique', href: '/admin', icon: 'shield', roles: ['SUPER_ADMIN'] },
-    ]
-  },
-  {
-    title: 'Communication',
-    items: [
-      { label: 'Notifications', href: '/notifications', icon: 'bell', excludeRoles: ['ENSEIGNANT', 'PROMOTEUR', 'SECRETAIRE', 'COMPTABLE'] },
-      { label: 'SchoolChat', href: '/schoolchat', icon: 'chat', excludeRoles: ['ENSEIGNANT', 'PROMOTEUR', 'SECRETAIRE', 'COMPTABLE'] },
+      { label: 'Administrateurs', href: '/admin/administrateurs', icon: 'people', roles: ['SUPER_ADMIN'] },
     ]
   },
   {
@@ -166,14 +172,18 @@ export const allNavItems: NavItem[] = navigationGroups.flatMap((g) => g.items);
  * Règle unique (rang de rôle) partagée par la barre latérale et l'accueil.
  */
 export function visibleNavigationGroups(role?: string | null): NavGroup[] {
-  if (!role) return navigationGroups;
+  // Tant que la session n'est pas résolue, aucun menu : afficher tout le menu
+  // exposerait les entrées d'administration pendant le chargement.
+  if (!role) return [];
   return navigationGroups
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
-        if (item.roles) return item.roles.includes(role);
+        if (item.roles && !item.roles.includes(role)) return false;
         if (item.excludeRoles?.includes(role)) return false;
-        return !item.minRole || (ROLE_RANK[role] ?? 0) >= (ROLE_RANK[item.minRole] ?? 0);
+        if (!item.roles && item.minRole && (ROLE_RANK[role] ?? 0) < (ROLE_RANK[item.minRole] ?? 0)) return false;
+        // Un lien affiché doit toujours être ouvrable par ce rôle.
+        return canAccessPath(role, item.href);
       })
     }))
     .filter((group) => group.items.length > 0);

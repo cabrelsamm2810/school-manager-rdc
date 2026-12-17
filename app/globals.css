@@ -48,6 +48,18 @@ body {
   background: #94a3b8;
 }
 
+/* Barre latérale sombre : défilement discret */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+}
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}
+
 /* ── Shadow utilities ── */
 .shadow-soft {
   box-shadow: var(--card-shadow);
@@ -1124,6 +1136,10 @@ html { -webkit-tap-highlight-color: rgba(29, 78, 216, 0.12); }
 .sc-item:nth-child(4) { animation-delay: 0.36s; }
 .sc-item:nth-child(5) { animation-delay: 0.43s; }
 .sc-item:nth-child(6) { animation-delay: 0.5s; }
+
+/* Barre de filtres SchoolChat : défilement horizontal sans barre visible. */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* ── Call overlay animations ── */
 @keyframes callRingPulse {

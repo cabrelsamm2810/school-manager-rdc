@@ -153,6 +153,15 @@ export async function loginUser(payload: unknown): Promise<AccountResult> {
     }
     return { ok: false, needsValidation: true, error: 'Votre compte n’est pas encore validé. Saisissez votre code de validation.' };
   }
+
+  // Dernière connexion — affichée dans le module « Administrateurs ».
+  // Un échec d'écriture ne doit jamais bloquer la connexion.
+  try {
+    await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+  } catch {
+    // Ignoré volontairement : la connexion reste valide même si l'horodatage échoue.
+  }
+
   return { ok: true, user };
 }
 

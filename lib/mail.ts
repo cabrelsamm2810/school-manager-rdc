@@ -233,3 +233,53 @@ export async function sendRappelCote(
     html,
   });
 }
+
+/**
+ * Invitation d'un administrateur : lien sécurisé pour confirmer son adresse
+ * Gmail, définir son mot de passe et sa photo de profil.
+ */
+export async function sendAdminInvitation(opts: {
+  email: string;
+  nom: string;
+  lien: string;
+  expireLe: Date;
+}): Promise<void> {
+  const safeNom = opts.nom.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+  const expire = opts.expireLe.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
+      <div style="text-align: center; margin-bottom: 24px;">
+        <h1 style="color: #1e3a5f; font-size: 22px; margin: 0;">School Manager RDC</h1>
+        <p style="color: #64748b; font-size: 14px; margin-top: 4px;">Invitation administrateur</p>
+      </div>
+      <div style="background: #f8fafc; border-radius: 12px; padding: 24px;">
+        <p style="color: #334155; font-size: 15px; margin: 0 0 16px;">Bonjour ${safeNom},</p>
+        <p style="color: #334155; font-size: 15px; margin: 0 0 20px;">
+          Le Super Administrateur de School Manager RDC vous a créé un compte administrateur.
+          Confirmez votre adresse, définissez votre mot de passe et ajoutez votre photo de profil.
+        </p>
+        <div style="text-align: center;">
+          <a href="${opts.lien}"
+             style="display: inline-block; background: #2563eb; color: #ffffff; text-decoration: none;
+                    padding: 12px 28px; border-radius: 9999px; font-size: 14px; font-weight: 600;">
+            Finaliser mon inscription
+          </a>
+        </div>
+        <p style="color: #64748b; font-size: 13px; margin: 20px 0 0;">
+          Ce lien est valable jusqu'au ${expire} et ne peut être utilisé qu'une seule fois.
+          Si vous n'êtes pas concerné, ignorez cet email.
+        </p>
+      </div>
+    </div>
+  `;
+
+  const text = `School Manager RDC — Invitation administrateur\n\nBonjour ${opts.nom},\n\nFinalisez votre inscription : ${opts.lien}\n\nCe lien est valable jusqu'au ${expire}.`;
+
+  await sendSmtpMail({
+    to: opts.email,
+    subject: 'School Manager RDC — Invitation administrateur',
+    html,
+    text,
+  });
+}

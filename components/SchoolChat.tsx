@@ -60,6 +60,14 @@ type GroupChat = {
 
 type Message = ChatMessageData;
 type ChatKind = 'conversation' | 'group';
+type FilterMode = 'all' | 'unread' | 'favorites' | 'groups';
+
+const FILTERS: { id: FilterMode; label: string }[] = [
+  { id: 'all', label: 'Toutes' },
+  { id: 'unread', label: 'Non lues' },
+  { id: 'favorites', label: 'Favoris' },
+  { id: 'groups', label: 'Groupes' }
+];
 
 /** Élément de la liste unifiée : conversation privée ou groupe de classe. */
 type ChatListItem =
@@ -85,7 +93,7 @@ export function SchoolChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'unread' | 'favorites' | 'groups'>('all');
+  const [filterMode, setFilterMode] = useState<FilterMode>('all');
   const [showNewChat, setShowNewChat] = useState(false);
   const [allUsers, setAllUsers] = useState<ChatUser[]>([]);
   const [loading, setLoading] = useState(false);
@@ -564,11 +572,13 @@ export function SchoolChat() {
   // Charge les classes disponibles pour la création de groupe
   useEffect(() => {
     if (!showNewGroup) return;
-    fetch('/api/eleves?limit=1000')
-      .then((r) => r.json())
+    fetch('/api/eleves')
+      .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (Array.isArray(data)) {
-          const classes = [...new Set(data.map((e: { classe?: string }) => e.classe).filter(Boolean))].sort() as string[];
+        // L'API renvoie { eleves: [...] }, pas un tableau brut.
+        const list = Array.isArray(data) ? data : data?.eleves;
+        if (Array.isArray(list)) {
+          const classes = [...new Set(list.map((e: { classe?: string }) => e.classe).filter(Boolean))].sort() as string[];
           setAvailableClasses(classes);
         }
       })
@@ -632,14 +642,21 @@ export function SchoolChat() {
       {/* ── Panneau gauche : liste des conversations ── */}
       <aside
         className={clsx(
-          'relative min-w-0 flex-col overflow-hidden bg-[#0a1729] md:flex md:w-[336px] md:shrink-0 md:border-r md:border-[#1e3a8a]',
+          'relative min-w-0 flex-col overflow-hidden bg-[#0a1729] md:flex md:w-[348px] md:shrink-0 md:border-r md:border-white/[0.06]',
           mobileShowChat ? 'hidden md:flex' : 'flex w-full'
         )}
       >
-        <div className="shrink-0 bg-gradient-to-r from-[#1e3a8a] to-[#2563eb] px-3.5 py-3" style={{ animation: 'scFadeDown 0.6s ease-out both', boxShadow: '0 4px 14px rgba(0,0,0,0.4)' }}>
+        <div className="shrink-0 border-b border-white/[0.06] bg-[#0b1f36] px-3.5 pb-3.5 pt-3.5" style={{ animation: 'scFadeDown 0.6s ease-out both' }}>
           <div className="flex items-center gap-2.5">
-            <SchoolChatMark className="h-8 w-8 shrink-0 rounded-[10px] ring-1 ring-[#60a5fa]" />
-            <h2 className="min-w-0 flex-1 truncate text-[20px] font-bold tracking-tight text-white">SchoolChat</h2>
+            <SchoolChatMark className="h-9 w-9 shrink-0 rounded-xl ring-1 ring-white/10" />
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-[17px] font-semibold tracking-tight text-white">SchoolChat</h2>
+              <p className="truncate text-[11.5px] font-medium text-[#7fa8cf]">
+                {chatList.length === 0
+                  ? "Messagerie de l'école"
+                  : `${chatList.length} discussion${chatList.length > 1 ? 's' : ''}`}
+              </p>
+            </div>
 
             {currentUser && (
               <Avatar
@@ -647,13 +664,13 @@ export function SchoolChat() {
                 prenom={currentUser.prenom}
                 nom={currentUser.nom}
                 size="sm"
-                className="ring-2 ring-white/30"
+                className="ring-2 ring-white/15"
               />
             )}
 
             <button
               onClick={() => setShowNewGroup(true)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/12 text-white transition hover:bg-white/25 active:scale-90"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[#cfe2f6] transition hover:bg-white/10 hover:text-white active:scale-90"
               aria-label="Nouveau groupe"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]">
@@ -664,40 +681,72 @@ export function SchoolChat() {
             </button>
           </div>
 
-          <div className="mt-3 flex items-center gap-2 rounded-full bg-[#0f2540] px-3.5 py-2 ring-1 ring-[#1e3a8a]">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-[#93c5fd]">
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#0f2540] px-3 py-2 ring-1 ring-white/[0.07] transition focus-within:ring-[#3b82f6]/60">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-[#7fa8cf]">
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.35-4.35" />
             </svg>
             <input
               type="text"
-              placeholder="Rechercher"
+              placeholder="Rechercher une conversation"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Rechercher une conversation"
-              className="min-w-0 flex-1 bg-transparent text-[14px] text-white outline-none placeholder:text-[#93c5fd]"
+              className="min-w-0 flex-1 bg-transparent text-[14px] text-white outline-none placeholder:text-[#7fa8cf]"
             />
           </div>
         </div>
 
-        <div className="flex gap-2 px-3.5 py-3" style={{ animation: 'scFadeDown 0.6s 0.1s ease-out both' }}>
-          <button type="button" onClick={() => setFilterMode('all')} className={clsx('rounded-full px-3.5 py-2 text-[13px] font-semibold transition', filterMode === 'all' ? 'bg-[#2563eb] text-white' : 'bg-[#132f4c] text-[#93c5fd] hover:bg-[#1b3f66]')}>Toutes</button>
-          <button type="button" onClick={() => setFilterMode('unread')} className={clsx('rounded-full px-3.5 py-2 text-[13px] font-semibold transition', filterMode === 'unread' ? 'bg-[#2563eb] text-white' : 'bg-[#132f4c] text-[#93c5fd] hover:bg-[#1b3f66]')}>Non lues</button>
-          <button type="button" onClick={() => setFilterMode('favorites')} className={clsx('rounded-full px-3.5 py-2 text-[13px] font-semibold transition', filterMode === 'favorites' ? 'bg-[#2563eb] text-white' : 'bg-[#132f4c] text-[#93c5fd] hover:bg-[#1b3f66]')}>Favoris</button>
-          <button type="button" onClick={() => setFilterMode('groups')} className={clsx('rounded-full px-3.5 py-2 text-[13px] font-semibold transition', filterMode === 'groups' ? 'bg-[#2563eb] text-white' : 'bg-[#132f4c] text-[#93c5fd] hover:bg-[#1b3f66]')}>Groupes</button>
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-white/[0.06] px-3 py-2.5" style={{ animation: 'scFadeDown 0.6s 0.1s ease-out both' }}>
+          {FILTERS.map((filter) => (
+            <button
+              key={filter.id}
+              type="button"
+              onClick={() => setFilterMode(filter.id)}
+              className={clsx(
+                'shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition',
+                filterMode === filter.id
+                  ? 'bg-white/[0.10] text-white ring-1 ring-white/15'
+                  : 'text-[#7fa8cf] hover:bg-white/[0.04] hover:text-white'
+              )}
+            >
+              {filter.label}
+            </button>
+          ))}
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {filteredChatList.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center px-8 text-center">
-              <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#132f4c] ring-1 ring-[#1e3a8a]">
-                <Icon name="chat" className="h-7 w-7 text-[#60a5fa]/40" />
+              <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0f2540] ring-1 ring-white/[0.07]">
+                <Icon name="chat" className="h-7 w-7 text-[#7fa8cf]" />
               </span>
-              <p className="text-[13px] font-semibold text-[#93c5fd]">Aucune conversation</p>
-              <p className="mt-1 text-xs text-[#93c5fd]/60">Démarrez une discussion avec le bouton +.</p>
+              <p className="text-[13px] font-semibold text-[#cfe2f6]">
+                {filterMode === 'unread'
+                  ? 'Aucun message non lu'
+                  : filterMode === 'groups'
+                    ? 'Aucun groupe de classe'
+                    : filterMode === 'favorites'
+                      ? 'Aucun favori'
+                      : 'Aucune conversation'}
+              </p>
+              <p className="mt-1 text-xs text-[#7fa8cf]">
+                {filterMode === 'unread'
+                  ? 'Vous êtes à jour.'
+                  : 'Démarrez une discussion ou créez un groupe de classe.'}
+              </p>
+              {filterMode !== 'unread' && (
+                <button
+                  type="button"
+                  onClick={() => setShowNewChat(true)}
+                  className="mt-4 rounded-full bg-[#2563eb] px-4 py-2 text-[12.5px] font-semibold text-white transition hover:bg-[#1d4ed8] active:scale-95"
+                >
+                  Nouvelle discussion
+                </button>
+              )}
             </div>
           ) : (
-            <div className="flex flex-col gap-2 px-3 pb-24">
+            <div className="flex flex-col gap-1 px-2.5 pb-24">
             {filteredChatList.map((item) => {
               if (item.kind === 'group') {
                 const group = item.group!;
@@ -761,7 +810,7 @@ export function SchoolChat() {
 
         <button
           onClick={() => setShowNewChat(true)}
-          className="absolute right-4 bottom-4 z-10 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2563eb] text-white shadow-[0_8px_20px_rgba(37,99,235,0.5)] transition hover:bg-[#3b76f0] hover:shadow-[0_10px_26px_rgba(37,99,235,0.7)] active:bg-[#1d4ed8]"
+          className="absolute right-4 bottom-4 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-[#2563eb] text-white shadow-[0_6px_18px_rgba(0,0,0,0.45)] transition hover:bg-[#1d4ed8] active:scale-95"
           style={{ animation: 'scPop 0.5s 0.6s cubic-bezier(0.2,1.4,0.4,1) both' }}
           aria-label="Nouvelle discussion"
         >
@@ -795,7 +844,7 @@ export function SchoolChat() {
             />
 
             {showSearchInConv && (
-              <div className="shrink-0 border-b border-[#1e3a8a] bg-[#0f2540] px-3 py-2" style={{ animation: 'chatSlideIn 0.2s ease-out' }}>
+              <div className="shrink-0 border-b border-white/[0.06] bg-[#0b1f36] px-3 py-2" style={{ animation: 'chatSlideIn 0.2s ease-out' }}>
                 <div className="relative">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#93c5fd]">
                     <circle cx="11" cy="11" r="8" />
@@ -808,7 +857,7 @@ export function SchoolChat() {
                     onChange={(e) => setConvSearchQuery(e.target.value)}
                     autoFocus
                     aria-label="Rechercher dans la conversation"
-                    className="w-full rounded-full bg-[#132f4c] py-2 pl-9 pr-9 text-[13px] text-white outline-none focus:ring-2 focus:ring-[#2563eb]/25"
+                    className="w-full rounded-full bg-[#0f2540] py-2 pl-9 pr-9 text-[13px] text-white outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-[#2563eb]/40"
                   />
                   <button
                     onClick={() => {
@@ -829,17 +878,17 @@ export function SchoolChat() {
 
             <div
               ref={messagesContainerRef}
-              className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 md:px-6"
+              className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 md:px-6"
               style={{
                 backgroundColor: '#0a1729',
                 backgroundImage:
-                  "url(\"data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='2' cy='2' r='1' fill='%231e3a8a' fill-opacity='0.15'/%3E%3C/svg%3E\")"
+                  "url(\"data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='2' cy='2' r='1' fill='%233b82f6' fill-opacity='0.10'/%3E%3C/svg%3E\")"
               }}
             >
               {filteredMessages.length === 0 ? (
                 <div className="flex h-full items-center justify-center">
-                  <div className="max-w-xs rounded-2xl bg-[#132f4c] px-5 py-4 text-center ring-1 ring-[#1e3a8a]/60">
-                    <p className="text-[13px] font-medium text-[#93c5fd]">
+                  <div className="max-w-xs rounded-2xl bg-[#0f2540] px-5 py-4 text-center ring-1 ring-white/[0.07]">
+                    <p className="text-[13px] font-medium text-[#cfe2f6]">
                       {convSearchQuery
                         ? 'Aucun message trouvé pour cette recherche.'
                         : activeGroup
@@ -869,7 +918,7 @@ export function SchoolChat() {
                       <div key={msg.id}>
                         {showDate && (
                           <div className="my-3 flex justify-center">
-                            <span className="rounded-full bg-[#132f4c] px-3 py-1 text-[11px] font-semibold text-[#93c5fd] ring-1 ring-[#1e3a8a]/60">
+                            <span className="rounded-full bg-[#0f2540] px-3 py-1 text-[11px] font-medium text-[#8fb0d1] ring-1 ring-white/10">
                               {new Date(msg.createdAt).toLocaleDateString('fr-FR', {
                                 weekday: 'long',
                                 day: 'numeric',
@@ -935,13 +984,20 @@ export function SchoolChat() {
           </>
         ) : (
           <div className="flex h-full flex-col items-center justify-center bg-[#0a1729] px-8 text-center">
-            <span className="mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-[#132f4c] ring-1 ring-[#1e3a8a]">
-              <Icon name="chat" className="h-10 w-10 text-[#60a5fa]" />
+            <span className="mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-[#0f2540] ring-1 ring-white/[0.07]">
+              <Icon name="chat" className="h-10 w-10 text-[#7fa8cf]" />
             </span>
             <p className="text-lg font-bold tracking-tight text-white">SchoolChat</p>
-            <p className="mt-1.5 max-w-xs text-[13px] text-[#93c5fd]">
+            <p className="mt-1.5 max-w-xs text-[13px] text-[#7fa8cf]">
               Sélectionnez une conversation ou démarrez-en une nouvelle pour commencer à discuter.
             </p>
+            <button
+              type="button"
+              onClick={() => setShowNewChat(true)}
+              className="mt-5 rounded-full bg-[#2563eb] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#1d4ed8] active:scale-95"
+            >
+              Nouvelle conversation
+            </button>
           </div>
         )}
       </section>
@@ -966,8 +1022,8 @@ export function SchoolChat() {
       {/* ── Modal : transfert de message ── */}
       {showForwardModal && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-[#0a1729]/60 p-4 pt-16 backdrop-blur-sm md:pt-24">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-[#132f4c] shadow-2xl ring-1 ring-[#1e3a8a]" style={{ animation: 'chatSlideIn 0.2s ease-out' }}>
-            <div className="flex items-center justify-between bg-gradient-to-r from-[#1e3a8a] to-[#2563eb] px-4 py-3">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-[#0f2540] shadow-2xl ring-1 ring-white/10" style={{ animation: 'chatSlideIn 0.2s ease-out' }}>
+            <div className="flex items-center justify-between border-b border-white/[0.06] bg-[#0b1f36] px-4 py-3">
               <h3 className="text-[15px] font-semibold text-white">Transférer le message</h3>
               <button
                 onClick={() => {
@@ -1008,8 +1064,8 @@ export function SchoolChat() {
       {/* ── Modal : nouveau groupe ── */}
       {showNewGroup && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-[#0a1729]/60 p-4 pt-16 backdrop-blur-sm md:pt-24">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-[#132f4c] shadow-2xl ring-1 ring-[#1e3a8a]" style={{ animation: 'chatSlideIn 0.2s ease-out' }}>
-            <div className="flex items-center justify-between bg-gradient-to-r from-[#1e3a8a] to-[#2563eb] px-4 py-3">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-[#0f2540] shadow-2xl ring-1 ring-white/10" style={{ animation: 'chatSlideIn 0.2s ease-out' }}>
+            <div className="flex items-center justify-between border-b border-white/[0.06] bg-[#0b1f36] px-4 py-3">
               <h3 className="text-[15px] font-semibold text-white">Nouveau groupe de classe</h3>
               <button
                 onClick={() => {
@@ -1031,7 +1087,7 @@ export function SchoolChat() {
                   placeholder="Ex : Classe de 6e A"
                   value={newGroupName}
                   onChange={(e) => setNewGroupName(e.target.value)}
-                  className="w-full rounded-xl bg-[#0f2540] px-3.5 py-2.5 text-[13.5px] text-white outline-none ring-1 ring-[#1e3a8a] transition focus:ring-2 focus:ring-[#2563eb]/25"
+                  className="w-full rounded-xl bg-[#0b1f36] px-3.5 py-2.5 text-[13.5px] text-white outline-none ring-1 ring-white/10 transition focus:ring-2 focus:ring-[#2563eb]/40"
                 />
               </div>
               <div>
@@ -1042,7 +1098,7 @@ export function SchoolChat() {
                   placeholder="Ex : 6A"
                   value={newGroupClasse}
                   onChange={(e) => setNewGroupClasse(e.target.value)}
-                  className="w-full rounded-xl bg-[#0f2540] px-3.5 py-2.5 text-[13.5px] text-white outline-none ring-1 ring-[#1e3a8a] transition focus:ring-2 focus:ring-[#2563eb]/25"
+                  className="w-full rounded-xl bg-[#0b1f36] px-3.5 py-2.5 text-[13.5px] text-white outline-none ring-1 ring-white/10 transition focus:ring-2 focus:ring-[#2563eb]/40"
                 />
                 <datalist id="available-classes">
                   {availableClasses.map((c) => (
@@ -1068,8 +1124,8 @@ export function SchoolChat() {
       {/* ── Modal : nouvelle conversation ── */}
       {showNewChat && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-[#0a1729]/60 p-4 pt-16 backdrop-blur-sm md:pt-24">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-[#132f4c] shadow-2xl ring-1 ring-[#1e3a8a]" style={{ animation: 'chatSlideIn 0.2s ease-out' }}>
-            <div className="flex items-center justify-between bg-gradient-to-r from-[#1e3a8a] to-[#2563eb] px-4 py-3">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-[#0f2540] shadow-2xl ring-1 ring-white/10" style={{ animation: 'chatSlideIn 0.2s ease-out' }}>
+            <div className="flex items-center justify-between border-b border-white/[0.06] bg-[#0b1f36] px-4 py-3">
               <h3 className="text-[15px] font-semibold text-white">Nouvelle conversation</h3>
               <button
                 onClick={() => setShowNewChat(false)}
@@ -1079,7 +1135,7 @@ export function SchoolChat() {
                 <Icon name="close" className="h-5 w-5" />
               </button>
             </div>
-            <div className="border-b border-[#1e3a8a] bg-[#0f2540] px-4 py-3">
+            <div className="border-b border-white/[0.06] bg-[#0b1f36] px-4 py-3">
               <div className="relative">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#93c5fd]">
                   <circle cx="11" cy="11" r="8" />
@@ -1091,7 +1147,7 @@ export function SchoolChat() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   aria-label="Rechercher un utilisateur"
-                  className="w-full rounded-full bg-[#132f4c] py-2 pl-9 pr-3 text-[13px] text-white outline-none ring-1 ring-[#1e3a8a] focus:ring-2 focus:ring-[#2563eb]/25"
+                  className="w-full rounded-full bg-[#0f2540] py-2 pl-9 pr-3 text-[13px] text-white outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-[#2563eb]/40"
                 />
               </div>
             </div>

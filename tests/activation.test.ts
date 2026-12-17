@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/prisma', () => ({ default: { user: {
   findFirst: mocks.findFirst, create: mocks.create, updateMany: mocks.updateMany,
+  update: vi.fn().mockResolvedValue({}),
 } } }));
 vi.mock('@/lib/mail', () => ({ sendValidationCode: mocks.sendValidationCode }));
 vi.mock('@/lib/auth', () => ({ hashPassword: mocks.hashPassword, verifyPassword: mocks.verifyPassword }));

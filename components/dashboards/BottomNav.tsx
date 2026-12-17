@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useChatUnreadCount } from '@/lib/use-chat-unread';
 import { clsx } from 'clsx';
 import { getRoleDestination } from '@/lib/role-destination';
 import { canAccessPath } from '@/lib/route-access';
 import { Icon } from '@/components/ui/Icon';
+import { SchoolChatMark } from '@/components/ui/SchoolChatMark';
 
 type Tab = { label: string; href: string; icon: string };
 
@@ -103,14 +105,28 @@ const FALLBACK_TABS: Tab[] = [
   { label: 'Chat', href: '/schoolchat', icon: 'chat' }
 ];
 
+/**
+ * SchoolChat est proposé à tous les rôles : l'onglet est ajouté une seule fois,
+ * juste après l'accueil, et les raccourcis du rôle le reprennent sans doublon.
+ */
+const CHAT_TAB: Tab = { label: 'Chat', href: '/schoolchat', icon: 'chat' };
+
 export function BottomNav({ role, onMore }: { role?: string | null; onMore: () => void }) {
   const pathname = usePathname();
   const home = getRoleDestination(role);
   // Les onglets fermés au rôle sont retirés : aucun onglet mort sur mobile.
-  const tabs: Tab[] = [{ label: 'Accueil', href: home, icon: 'home' }, ...(ROLE_TABS[role ?? ''] ?? FALLBACK_TABS)]
-    .filter((tab) => canAccessPath(role, tab.href));
+  const tabs: Tab[] = [
+    { label: 'Accueil', href: home, icon: 'home' },
+    CHAT_TAB,
+    ...(ROLE_TABS[role ?? ''] ?? FALLBACK_TABS)
+  ]
+    .filter((tab) => canAccessPath(role, tab.href))
+    .filter((tab, index, list) => list.findIndex((t) => t.href === tab.href) === index);
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+  // Badge de l'onglet Chat : total des messages non lus.
+  const unreadMessages = useChatUnreadCount();
 
   return (
     <nav
@@ -135,11 +151,20 @@ export function BottomNav({ role, onMore }: { role?: string | null; onMore: () =
                 )}
                 <span
                   className={clsx(
-                    'flex h-8 w-8 items-center justify-center rounded-xl transition',
+                    'relative flex h-8 w-8 items-center justify-center rounded-xl transition',
                     active ? 'bg-brand-100 ring-1 ring-brand-200' : 'bg-transparent'
                   )}
                 >
-                  <Icon name={tab.icon} className={clsx('transition', active ? 'h-[19px] w-[19px]' : 'h-[18px] w-[18px]')} />
+                  {tab.href === '/schoolchat' ? (
+                    <SchoolChatMark className={clsx('transition', active ? 'h-[19px] w-[19px]' : 'h-[18px] w-[18px]')} />
+                  ) : (
+                    <Icon name={tab.icon} className={clsx('transition', active ? 'h-[19px] w-[19px]' : 'h-[18px] w-[18px]')} />
+                  )}
+                  {tab.href === '/schoolchat' && unreadMessages > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                      {unreadMessages > 99 ? '99+' : unreadMessages}
+                    </span>
+                  )}
                 </span>
                 <span className="w-full truncate text-center">{tab.label}</span>
               </Link>
