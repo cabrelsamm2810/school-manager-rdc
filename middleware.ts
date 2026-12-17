@@ -50,5 +50,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|school-background|logo|illustrations|sw.js|manifest.json|offline.html|icon-|apple-touch-icon|favicon-).*)']
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|school-background|logo|illustrations|sw.js|manifest.json|offline.html|icon-|apple-touch-icon|favicon-|audio/).*)']
 };

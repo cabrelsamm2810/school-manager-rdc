@@ -427,6 +427,31 @@ d'autorisation, validation des fichiers). `npm test` les exécute sans base de d
 - Tests : `npm test -- tests/admin-management.test.ts tests/admin-signup.test.ts` (validations, RBAC,
   vérification Gmail, OTP, création, double inscription, suspension).
 
+## Patriotisme et citoyenneté — hymne national
+
+- Page `/patriotisme` (tout utilisateur connecté, aucun `minRole`) ; administration `/admin/hymne`
+  (SUPER_ADMIN, page + API). Navigation : groupe « Patriotisme et citoyenneté » + entrée
+  « Hymne national (contenu) » dans Administration.
+- Les paroles sont une **constante** de `lib/hymne-national.ts` (texte officiel publié par presidence.cd) :
+  elles ne sont ni stockées en base ni modifiables depuis l'interface. Seuls les informations, la
+  disponibilité et les deux fichiers audio vivent dans la table `hymne_national` (ligne unique
+  `id = "hymne-national"`, créée au premier enregistrement — `lib/hymne-settings.ts`).
+- Enregistrement livré : `public/audio/hymne-national/debout-congolais-chante.mp3` = Wikimedia Commons
+  « Debout Congolais.ogg », **CC0 1.0 (domaine public)**, converti en MP3 96 kb/s mono pour les connexions
+  lentes. **Aucune version instrumentale n'est livrée** : elle doit être téléversée par le Super Administrateur
+  avec des droits vérifiés ; tant qu'elle est vide, l'onglet affiche « non disponible ».
+- API : `GET /api/hymne` (authentifié ; `{available:false}` pour les autres rôles si le contenu est masqué),
+  `PATCH /api/hymne` (informations + disponibilité), `POST /api/hymne/audio` (multipart `version` + `file`,
+  **4 Mo max** — limite de corps des fonctions Vercel ; repli sur l'extension si le MIME est
+  `application/octet-stream`), `DELETE /api/hymne/audio` (`{version}` : rétablit le fichier livré pour la
+  version chantée, retire la version instrumentale). Les fichiers passent par `lib/storage.ts` (R2 ou local).
+- `middleware.ts` exclut `audio/` du contrôle de session (fichier statique ; la page reste protégée) et
+  `next.config.mjs` envoie `Cache-Control: public, max-age=86400` sur `/audio/`. `public/sw.js` (v7) met en
+  cache `/audio/` en cache-first, **hors requêtes Range** (une réponse partielle en cache casserait la lecture).
+- Lecture à haute voix : `SpeechSynthesis` du navigateur, ligne par ligne (aucun service externe). Un navigateur
+  sans voix installées affiche un message au lieu d'échouer silencieusement ; l'autoplay de l'audio peut être
+  bloqué sans geste utilisateur réel, le message invite alors à retoucher « Écouter ».
+
 ## Tests
 
 - `npm test` — vitest unit tests (`tests/auth.test.ts`), no database needed. `vitest.config.ts` maps the `@/`

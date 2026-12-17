@@ -121,6 +121,7 @@ export const navigationGroups: NavGroup[] = [
       { label: 'Administration School Manager RDC', href: '/admin-smd', icon: 'shield', roles: ['ADMIN_SCHOOL_MANAGER_RDC'] },
       { label: 'Tableau de bord administrateur', href: '/admin/dashboard', icon: 'home', roles: ['ADMIN_SCHOOL_MANAGER_RDC'] },
       { label: 'Gestion des administrateurs', href: '/admin/administrateurs', icon: 'shield', roles: ['SUPER_ADMIN'] },
+      { label: 'Hymne national (contenu)', href: '/admin/hymne', icon: 'music', roles: ['SUPER_ADMIN'] },
       { label: 'Établissements', href: '/admin-smd/ecoles', icon: 'school', roles: ['ADMIN_SCHOOL_MANAGER_RDC'] },
       { label: 'Écoles en attente', href: '/admin-smd/ecoles-en-attente', icon: 'clock', roles: ['ADMIN_SCHOOL_MANAGER_RDC'] },
       { label: 'Utilisateurs', href: '/admin/users', icon: 'people', minRole: 'ADMIN_SCHOOL_MANAGER_RDC' },
@@ -149,6 +150,12 @@ export const navigationGroups: NavGroup[] = [
       { label: 'Paiements & premium', href: '/paiements', icon: 'card', excludeRoles: ['ENSEIGNANT', 'COMPTABLE'] },
       { label: 'Géolocalisation', href: '/geolocalisation', icon: 'location', excludeRoles: ['ENSEIGNANT'] },
       { label: 'Config. géolocalisation', href: '/config-geolocalisation', icon: 'location', excludeRoles: ['ENSEIGNANT'] },
+    ]
+  },
+  {
+    title: 'Patriotisme et citoyenneté',
+    items: [
+      { label: 'Hymne national', href: '/patriotisme', icon: 'music' },
     ]
   },
   {

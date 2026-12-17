@@ -7,12 +7,13 @@
  *  - Network-first pour les pages HTML — fallback cache hors connexion
  *  - Network-only pour les API — jamais de cache pour les données serveur
  *  - Stale-while-revalidate pour les images et polices
+ *  - Cache-first pour les fichiers audio institutionnels (/audio/), hors requêtes Range
  *
  * Gestion des mises à jour : le numéro de version change à chaque déploiement.
  * Le SW précédent est supprimé et le nouveau prend le contrôle après skipWaiting.
  */
 
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const STATIC_CACHE = `sm-rdc-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `sm-rdc-pages-${CACHE_VERSION}`;
 const ASSET_CACHE = `sm-rdc-assets-${CACHE_VERSION}`;
@@ -83,6 +84,27 @@ self.addEventListener('fetch', (event) => {
      changent à chaque modification : on les laisse au réseau, jamais en cache. */
   if (url.pathname.startsWith('/_next/static/')) {
     if (!isImmutableAsset(url.pathname)) return;
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((response) => {
+            if (response.ok) {
+              const clone = response.clone();
+              caches.open(ASSET_CACHE).then((cache) => cache.put(request, clone));
+            }
+            return response;
+          })
+      )
+    );
+    return;
+  }
+
+  /* Audio institutionnel (/audio/) : cache-first pour la lecture complète.
+     Les requêtes Range (déplacement dans la piste) sont laissées au réseau :
+     une réponse partielle mise en cache casserait la lecture. */
+  if (url.pathname.startsWith('/audio/') || request.destination === 'audio') {
+    if (request.headers.get('range')) return;
     event.respondWith(
       caches.match(request).then(
         (cached) =>
