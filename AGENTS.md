@@ -105,7 +105,9 @@ credentials. Nothing external is required to boot.
   exacte : `docker compose -f docker-compose.base44.yml exec -T postgres psql -U school -d school -c '…'`.
   Ne pas deviner non plus `-d school_manager` (`FATAL: database "…" does not exist`) ni les noms de tables :
   ils viennent des `@@map(...)` de `prisma/schema.prisma` et sont au singulier (ex. `coord_sous_provinciale`,
-  pas `coord_sous_provinciales`) — lire le `@@map` avant d'écrire la requête.
+  pas `coord_sous_provinciales`) — lire le `@@map` avant d'écrire la requête. Exception notable : le modèle
+  `User` s'appelle `users` en base (pluriel) ; `select … from "User"` renvoie
+  `ERROR: relation "User" does not exist` dans les logs `postgres`.
   Les colonnes Prisma sont en camelCase : en SQL brut il faut les guillemeter (`"ecoleId"`, `e."ecoleId"`),
   sinon PostgreSQL les passe en minuscules et répond `column "ecoleid" does not exist`. Pour une simple lecture,
   préférer le client Prisma (`prisma.eleve.findMany(…)`) à du SQL brut.
@@ -251,8 +253,10 @@ activate with `POST /api/auth/verify` → log in at `/login` (sets the session c
 
 ## Accès restreint par rôle exact
 
-Quatre espaces sont propres à un rôle et ne doivent pas s'ouvrir aux rôles supérieurs (SUPER_ADMIN compris) :
+Quatre espaces sont propres à un rôle et ne doivent pas s'ouvrir aux rôles supérieurs — **seule exception : le SUPER_ADMIN** :
 `/enseignant/dashboard` → `ENSEIGNANT`, `/coordination-nationale` → `COORDINATION_NATIONALE`,
+`/coordination-provinciale` → `COORDINATION_PROVINCIALE`, `/coordination-sous-provinciale` →
+`COORDINATION_SOUS_PROVINCIALE`. Trois points les garantissent :
 `/coordination-provinciale` → `COORDINATION_PROVINCIALE`, `/coordination-sous-provinciale` →
 `COORDINATION_SOUS_PROVINCIALE`. Trois points les garantissent :
 
@@ -266,8 +270,11 @@ Quatre espaces sont propres à un rôle et ne doivent pas s'ouvrir aux rôles su
   filtrent leurs liens avec `canAccessPath(role, href)` : plus d'alignement manuel, un lien affiché est
   toujours ouvrable. `NationalDashboard`/`ProvincialDashboard` restent alignés à la main (leurs liens sont
   conditionnés par la portée du rôle) — à revérifier si vous les modifiez. L'API d'un espace réservé porte la
-  même règle que sa page (`/api/enseignant/dashboard` → 403 si `user.role !== 'ENSEIGNANT'`, sinon un PARENT
-  lit l'effectif par classe).
+  même règle que sa page (`/api/enseignant/dashboard` → 403 si le rôle n'est ni `ENSEIGNANT` ni `SUPER_ADMIN` via
+  `isEnseignantSpaceRole()` de `lib/rbac.ts`, sinon un PARENT lit l'effectif par classe). Le SUPER_ADMIN consulte
+  donc `/enseignant/dashboard` (données nationales, cartes de pointage personnelles masquées) et les trois espaces
+  de coordination ; `/api/enseignant/*` est ouvert en lecture, tandis que le POST de `/api/enseignant/pointage`
+  reste réservé à `ENSEIGNANT`.
 
 Ces règles vivent désormais dans `lib/route-access.ts` (`ROUTE_MIN_ROLE`, `ROUTE_EXACT_ROLE`,
 `getExactRoleForPath`, `getMinRoleForPath`, `canAccessPath`), importé par `middleware.ts` (qui redirige) **et**
@@ -380,6 +387,72 @@ Ajouter les clés depuis la page Secrets ou le tableau de bord Vercel.
 
 Tests : `tests/storage.test.ts` — 22 tests (utilitaires, upload/resolve/delete local, edge cases
 d'autorisation, validation des fichiers). `npm test` les exécute sans base de données.
+
+## Gestion des administrateurs (SUPER_ADMIN)
+
+- Allowlist `AdminPreRegistration` (`admin_pre_registrations`, enum `AdminAuthorizationStatus` :
+  `EN_ATTENTE` / `COMPTE_CREE` / `REVOQUE` / `SUSPENDU`). Un email = une entrée = un compte.
+  Champs : `fonction`, `permissions` (accordées avec l'autorisation, affichées au Super Admin),
+  `expiresAt` (null = sans expiration), `usedAt`, `otpState`/`otpIssuedAt` (état du code OTP, jamais exposé).
+- `lib/admin-registration.ts` (module pur, testable) porte les validations partagées : normalisation
+  Gmail, comparaison des noms (accents/casse/espaces), message exact de refus, `activationFromStatutPrevu`,
+  `evaluateAdminGmailAccess` (présence, statut, expiration, rôle autorisé, compte déjà existant),
+  `adminGmailCheckSchema`, `adminSignupSchema`, `ADMIN_PERMISSION_OPTIONS`. `lib/admin-signup.ts` charge
+  l'autorisation et l'existence d'un compte en une seule opération.
+  `lib/admin-management.ts` porte la garde serveur `requireSuperAdmin` (rôle `SUPER_ADMIN` **et** permission
+  `ADMINS_MANAGE` — l'Admin SMD ne l'a pas).
+- Inscription (aucun lien d'invitation) : `/register` → type de compte « Admin School Manager RDC » →
+  `components/auth/AdminSignupForm.tsx` : Gmail → `POST /api/auth/admin-registration/check` → formulaire
+  verrouillé (nom, post-nom, prénom, Gmail et fonction repris de l'autorisation) → `POST …/otp` (seul email
+  automatique : le code OTP) → `POST …/complete` (code OTP vérifié, consommation atomique via un `updateMany`
+  gardé par `statut: EN_ATTENTE` et l'état OTP exact, puis création du compte dans la même transaction ;
+  rôle `record.role`, `isActive` selon `statutPrevu`, audit `ADMIN_COMPTE_CREE`). `/api/auth/register` refuse
+  désormais `ADMIN_SCHOOL_MANAGER_RDC`. Les comptes administrateurs créés avant ce parcours restent
+  validables par `/api/auth/verify` (inchangé).
+- Messages : adresse absente / révoquée / suspendue / rôle inattendu → message exact « Cette adresse Gmail
+  n'est pas préenregistrée ou autorisée par le Super Administrateur… » ; autorisation consommée → « déjà été
+  utilisée » ; autorisation échue → « a expiré ».
+- API : `/api/admin/administrateurs` (GET liste + stats + activité récente, POST préenregistrement),
+  `/[id]` (GET fiche + historique d'audit, PATCH, DELETE révocation ⇒ désactivation du compte lié),
+  `/[id]/action` (POST `activer` / `desactiver` / `suspendre` / `reactiver` ; suspendre et réactiver ne
+  concernent que les autorisations sans compte).
+- Pages : `/admin/administrateurs` (SUPER_ADMIN uniquement) et `/admin/dashboard` (Admin SMD : profil,
+  permissions, modules accessibles — c'est la destination de connexion du rôle, dans `lib/role-destination.ts`).
+  Les deux sont des composants serveur qui relisent la session en base avant tout rendu : un compte
+  désactivé est renvoyé vers `/login`. `ROUTE_MIN_ROLE`/`ROUTE_EXACT_ROLE` couvrent le middleware.
+- Audit : module `administrateurs` (`ADMIN_PREREGISTRE_CREE`, `ADMIN_PREREGISTRE_MODIFIE`, `ADMIN_ACTIVE`,
+  `ADMIN_DESACTIVE`, `ADMIN_AUTORISATION_REVOQUEE`, `ADMIN_AUTORISATION_SUSPENDUE`,
+  `ADMIN_AUTORISATION_REACTIVEE`, `ADMIN_COMPTE_CREE`).
+- Migrations : `prisma/migrations/20261117000000_add_admin_pre_registration/migration.sql` et
+  `20261129000000_admin_registration_otp/migration.sql` (delta). La base du sandbox reste synchronisée par
+  `db push` (voir plus haut) ; les migrations ne sont pas baselinées, ne pas lancer `prisma migrate deploy` ici.
+- Tests : `npm test -- tests/admin-management.test.ts tests/admin-signup.test.ts` (validations, RBAC,
+  vérification Gmail, OTP, création, double inscription, suspension).
+
+## Patriotisme et citoyenneté — hymne national
+
+- Page `/patriotisme` (tout utilisateur connecté, aucun `minRole`) ; administration `/admin/hymne`
+  (SUPER_ADMIN, page + API). Navigation : groupe « Patriotisme et citoyenneté » + entrée
+  « Hymne national (contenu) » dans Administration.
+- Les paroles sont une **constante** de `lib/hymne-national.ts` (texte officiel publié par presidence.cd) :
+  elles ne sont ni stockées en base ni modifiables depuis l'interface. Seuls les informations, la
+  disponibilité et les deux fichiers audio vivent dans la table `hymne_national` (ligne unique
+  `id = "hymne-national"`, créée au premier enregistrement — `lib/hymne-settings.ts`).
+- Enregistrement livré : `public/audio/hymne-national/debout-congolais-chante.mp3` = Wikimedia Commons
+  « Debout Congolais.ogg », **CC0 1.0 (domaine public)**, converti en MP3 96 kb/s mono pour les connexions
+  lentes. **Aucune version instrumentale n'est livrée** : elle doit être téléversée par le Super Administrateur
+  avec des droits vérifiés ; tant qu'elle est vide, l'onglet affiche « non disponible ».
+- API : `GET /api/hymne` (authentifié ; `{available:false}` pour les autres rôles si le contenu est masqué),
+  `PATCH /api/hymne` (informations + disponibilité), `POST /api/hymne/audio` (multipart `version` + `file`,
+  **4 Mo max** — limite de corps des fonctions Vercel ; repli sur l'extension si le MIME est
+  `application/octet-stream`), `DELETE /api/hymne/audio` (`{version}` : rétablit le fichier livré pour la
+  version chantée, retire la version instrumentale). Les fichiers passent par `lib/storage.ts` (R2 ou local).
+- `middleware.ts` exclut `audio/` du contrôle de session (fichier statique ; la page reste protégée) et
+  `next.config.mjs` envoie `Cache-Control: public, max-age=86400` sur `/audio/`. `public/sw.js` (v7) met en
+  cache `/audio/` en cache-first, **hors requêtes Range** (une réponse partielle en cache casserait la lecture).
+- Lecture à haute voix : `SpeechSynthesis` du navigateur, ligne par ligne (aucun service externe). Un navigateur
+  sans voix installées affiche un message au lieu d'échouer silencieusement ; l'autoplay de l'audio peut être
+  bloqué sans geste utilisateur réel, le message invite alors à retoucher « Écouter ».
 
 ## Tests
 

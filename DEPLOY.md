@@ -49,6 +49,42 @@ Le code lit `S3_*` en priorité, puis `R2_*` en repli. Vous pouvez utiliser l'un
 | `S3_SIGNED_URL_TTL` | `300` | Durée de validité des URL signées (secondes) |
 | `FILE_MAX_SIZE` | `10485760` | Taille max par fichier (octets) |
 
+## Créer le premier Super Administrateur (amorçage)
+
+Deux moyens, sans accès direct à la base depuis le poste de travail :
+
+**A. Route d'amorçage** — `POST /api/bootstrap/super-admin`, protégée par un jeton et fermée dès qu'un
+SUPER_ADMIN existe (un seul compte créable).
+
+1. Ajouter `BOOTSTRAP_TOKEN` dans Vercel (valeur aléatoire longue : `openssl rand -hex 24`), puis redéployer.
+   Seul le Gmail du propriétaire est accepté : `cabrelsamm2822@gmail.com` par défaut, surchargeable par
+   `BOOTSTRAP_OWNER_EMAIL`. Tout autre email reçoit `403`. Le compte créé est marqué `isPrimaryOwner`.
+2. Appeler la route une seule fois :
+
+```bash
+curl -X POST https://<domaine>/api/bootstrap/super-admin \
+  -H 'content-type: application/json' \
+  -H 'x-bootstrap-token: <BOOTSTRAP_TOKEN>' \
+  -d '{"email":"<gmail>","password":"<mot de passe>","nom":"<nom>","postNom":"","prenom":"<prénom>"}'
+```
+
+Réponses : `201` compte créé, `401` jeton invalide, `403` email non autorisé, `409` un SUPER_ADMIN
+existe déjà, `503` `BOOTSTRAP_TOKEN` non défini.
+
+**Compte principal protégé** : le compte marqué `isPrimaryOwner` ne peut être ni rétrogradé, ni désactivé,
+ni supprimé (`403`), l'application refuse de laisser zéro SUPER_ADMIN actif (`409`), et `SUPER_ADMIN`
+n'est plus attribuable par `POST /api/users`.
+
+Un bloc « Amorçage du super administrateur » s'affiche aussi sur `/register` tant que
+`BOOTSTRAP_TOKEN` est défini **et** qu'aucun SUPER_ADMIN n'existe : il demande le code d'amorçage puis
+disparaît de lui-même après la création (aucune suppression de code nécessaire).
+3. **Retirer `BOOTSTRAP_TOKEN`** de Vercel et redéployer : la route répond alors `503` et ne peut plus créer de compte.
+
+**B. Script** — `SUPER_ADMIN_EMAIL=… SUPER_ADMIN_PASSWORD=… npm run seed:super-admin` avec `DATABASE_URL`
+pointant vers la base (par exemple après `npx vercel env pull`).
+
+Le schéma doit être à jour au préalable : `npx prisma db push` avec `DIRECT_URL`.
+
 ## Étapes de déploiement
 
 1. Connecter le dépôt à Vercel
@@ -65,6 +101,17 @@ Le code lit `S3_*` en priorité, puis `R2_*` en repli. Vous pouvez utiliser l'un
 
 ### `Can't reach database server`
 → `DATABASE_URL` ou `DIRECT_URL` est incorrecte. Vérifier le format et les credentials Supabase.
+
+### `Authentication failed … the provided database credentials for 'postgres' are not valid`
+→ Le mot de passe de la base n'est plus le bon (régénéré dans Supabase, ou recopié partiellement) : les deux URL
+portent encore l'ancien. Supabase > Project Settings > Database > **Reset database password**, puis recopier la
+même valeur dans `DATABASE_URL` **et** `DIRECT_URL` (Production **et** Preview), et redéployer.
+
+### `The provided arguments are not supported in database URL`
+→ La valeur contient des guillemets ou un antislash parasites (copier-coller de `DATABASE_URL="…\"`). Coller
+l'URL **brute** : elle commence par `postgresql://` et finit par le dernier paramètre (ex. `pgbouncer=true`),
+sans `"` ni `\`. Rappel des hôtes : pooler `…pooler.supabase.com` port `6543` = transaction (runtime),
+port `5432` = session ; connexion directe `db.<ref>.supabase.co:5432`.
 
 ### Fichiers non accessibles (404 sur /api/files/...)
 → Les variables R2 ne sont pas définies. Sans stockage configuré, l'app retombe sur `public/uploads` qui n'existe pas sur Vercel (système de fichiers éphémère). Définir les variables R2.

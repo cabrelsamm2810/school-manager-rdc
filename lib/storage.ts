@@ -40,6 +40,16 @@ export function isR2Configured(): boolean {
   return !!(R2_ACCOUNT_ID && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET_NAME);
 }
 
+/**
+ * `R2_PUBLIC_URL` n'est utilisable que s'il désigne un domaine réellement public
+ * (`*.r2.dev` ou domaine personnalisé). L'endpoint S3 (`*.r2.cloudflarestorage.com`)
+ * exige une signature : le servir tel quel renvoie `400 InvalidArgument` et le
+ * fichier devient illisible. Dans ce cas on retombe sur une URL signée.
+ */
+function hasUsablePublicUrl(): boolean {
+  return !!R2_PUBLIC_URL && !R2_PUBLIC_URL.includes('.r2.cloudflarestorage.com');
+}
+
 let _s3: S3Client | null = null;
 function getS3(): S3Client {
   if (!_s3) {
@@ -111,7 +121,7 @@ export async function uploadFile(
       );
     }
 
-    if (public_ && R2_PUBLIC_URL) {
+    if (public_ && hasUsablePublicUrl()) {
       return { storedUrl: `${R2_PUBLIC_URL}/${key}`, usedR2: true };
     }
     return { storedUrl: `${R2_PREFIX}${key}`, usedR2: true };
@@ -144,8 +154,8 @@ export async function resolveFileUrl(
 
   const key = r2Key(storedUrl);
 
-  // Public URL (no signing)
-  if (R2_PUBLIC_URL && !opts?.signed) {
+  // Public URL (no signing) — seulement si le domaine est réellement public.
+  if (hasUsablePublicUrl() && !opts?.signed) {
     return `${R2_PUBLIC_URL}/${key}`;
   }
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSessionUser } from '@/lib/session-user';
 import { buildEleveScopeWhere } from '@/lib/territory-filter';
+import { isEnseignantSpaceRole } from '@/lib/rbac';
 
 export async function GET(request: NextRequest) {
   const user = await getSessionUser(request);
@@ -9,8 +10,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Non authentifié.' }, { status: 401 });
   }
 
-  // Espace réservé au rôle ENSEIGNANT — même règle exacte que la page.
-  if (user.role !== 'ENSEIGNANT') {
+  // Espace réservé au rôle ENSEIGNANT — même règle exacte que la page,
+  // avec l'exception Super Administrateur (supervision).
+  if (!isEnseignantSpaceRole(user.role)) {
     return NextResponse.json({ error: 'Espace réservé au rôle enseignant.' }, { status: 403 });
   }
 

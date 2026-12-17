@@ -48,6 +48,8 @@ model User {
   profilePhotoUrl       String?
   validationCode        String?
   isActive              Boolean  @default(false)
+  /// Compte principal du propriétaire : ni rétrogradé, ni désactivé, ni supprimé.
+  isPrimaryOwner        Boolean  @default(false)
   userStatus            String   @default("EN_ATTENTE")
   coordSousProvincialeId String?
   coordSousProvinciale  CoordSousProvinciale? @relation(fields: [coordSousProvincialeId], references: [id], onDelete: SetNull)
@@ -61,6 +63,9 @@ model User {
   chatGroupMemberships  ChatGroupMember[]
   chatGroupMessages     ChatGroupMessage[]
   userDocuments         UserDocument[]
+
+  adminPreRegistrationsCreated AdminPreRegistration[] @relation("AdminPreRegistrationCreatedBy")
+  adminPreRegistration         AdminPreRegistration?  @relation("AdminPreRegistrationAccount")
 
   @@index([role])
   @@index([isActive])
@@ -935,4 +940,77 @@ model UserDocument {
   @@index([userId])
   @@index([categorie])
   @@map("user_documents")
+}
+
+/// Contenu institutionnel « Patriotisme et citoyenneté ».
+/// Ligne unique (id = "hymne-national") : le Super Administrateur gère les
+/// fichiers audio, les informations affichées et la disponibilité du module.
+/// Les paroles officielles ne sont pas stockées ici : elles vivent dans
+/// `lib/hymne-national.ts` et ne sont jamais modifiables depuis l'application.
+model HymneNational {
+  id                     String   @id @default("hymne-national")
+  titre                  String   @default("HYMNE NATIONAL DE LA RDC")
+  sousTitre              String   @default("Debout Congolais")
+  introduction           String   @default("")
+  auteurParoles          String   @default("")
+  compositeur            String   @default("")
+  anneeAdoption          String   @default("")
+  /// URL stockée (`/uploads/...`, `r2://...` ou chemin public livré avec l'app).
+  audioChanteUrl         String   @default("")
+  audioInstrumentalUrl   String   @default("")
+  audioChanteCredit      String   @default("")
+  audioInstrumentalCredit String  @default("")
+  isAvailable            Boolean  @default(true)
+  updatedById            String?
+  updatedByName          String   @default("")
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@map("hymne_national")
+}
+
+/// État d'une autorisation de création de compte Admin School Manager RDC.
+enum AdminAuthorizationStatus {
+  EN_ATTENTE
+  COMPTE_CREE
+  REVOQUE
+  SUSPENDU
+}
+
+/// Préenregistrement (allowlist) d'une adresse Gmail autorisée par le
+/// SUPER_ADMIN à créer un compte Admin School Manager RDC.
+/// Un Gmail = une seule entrée, donc un seul compte.
+model AdminPreRegistration {
+  id          String                  @id @default(cuid())
+  email       String                  @unique
+  nom         String
+  postNom     String                  @default("")
+  prenom      String
+  telephone   String                  @default("")
+  role        Role                    @default(ADMIN_SCHOOL_MANAGER_RDC)
+  /// Fonction accordée avec l'autorisation (reprise sur le compte créé).
+  fonction    String                  @default("")
+  /// Permissions accordées avec l'autorisation (documentaires, affichées au Super Admin).
+  permissions String[]                @default([])
+  /// Statut d'activation prévu par le Super Admin : ACTIF | INACTIF
+  statutPrevu String                  @default("ACTIF")
+  statut      AdminAuthorizationStatus @default(EN_ATTENTE)
+  /// Date limite d'utilisation de l'autorisation (null = sans expiration).
+  expiresAt   DateTime?
+  /// Date à laquelle l'autorisation a été consommée par une inscription.
+  usedAt      DateTime?
+  /// État du code OTP envoyé au Gmail préenregistré (jamais exposé au client).
+  otpState    String?
+  otpIssuedAt DateTime?
+  createdById String?
+  createdBy   User?                   @relation("AdminPreRegistrationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  userId      String?                 @unique
+  user        User?                   @relation("AdminPreRegistrationAccount", fields: [userId], references: [id], onDelete: SetNull)
+  revokedAt   DateTime?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @default(now()) @updatedAt
+
+  @@index([statut])
+  @@index([createdById])
+  @@map("admin_pre_registrations")
 }

@@ -32,6 +32,40 @@ export async function sendValidationCode(email: string, code: string, nom: strin
 }
 
 /**
+ * Code OTP de vérification d'une adresse Gmail préenregistrée.
+ *
+ * Seul email automatique du parcours d'inscription administrateur : aucun lien
+ * d'invitation n'est envoyé, le code prouve la maîtrise de l'adresse Gmail.
+ */
+export async function sendAdminOtpCode(email: string, code: string, nom: string): Promise<void> {
+  const safeNom = nom.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!));
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
+      <div style="text-align: center; margin-bottom: 24px;">
+        <h1 style="color: #1e3a5f; font-size: 22px; margin: 0;">School Manager RDC</h1>
+        <p style="color: #64748b; font-size: 14px; margin-top: 4px;">Vérification de votre adresse Gmail</p>
+      </div>
+      <div style="background: #f8fafc; border-radius: 12px; padding: 24px; text-align: center;">
+        <p style="color: #334155; font-size: 15px; margin: 0 0 16px;">Bonjour ${safeNom},</p>
+        <p style="color: #334155; font-size: 15px; margin: 0 0 20px;">Voici votre code de vérification :</p>
+        <div style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #2563eb; background: white; border: 2px solid #e2e8f0; border-radius: 10px; padding: 16px; margin: 0 auto 20px; display: inline-block;">${code}</div>
+        <p style="color: #64748b; font-size: 13px; margin: 0;">Ce code expire 15 minutes après sa création. Un renvoi ne prolonge pas sa validité. Ne le partagez avec personne.</p>
+      </div>
+      <p style="color: #94a3b8; font-size: 12px; text-align: center; margin-top: 24px;">Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>
+    </div>
+  `;
+
+  const text = `School Manager RDC — Vérification de votre adresse Gmail\n\nBonjour ${nom},\n\nVoici votre code de vérification : ${code}\n\nCe code expire 15 minutes après sa création. Un renvoi ne prolonge pas sa validité. Ne le partagez avec personne.\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email.`;
+
+  await sendSmtpMail({
+    to: email,
+    subject: 'School Manager RDC — Code de vérification Gmail',
+    html,
+    text,
+  });
+}
+
+/**
  * Envoie un email de notification d'absence aux parents/tuteurs d'un élève.
  */
 export async function sendAbsenceNotification(opts: {

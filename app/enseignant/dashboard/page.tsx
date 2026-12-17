@@ -50,8 +50,14 @@ export default function EnseignantDashboardPage() {
             <>
               <ClockCard institutionLabel={getInstitutionLabel(user)} />
               <WelcomeCard user={user} scope="enseignant" />
-              <TeacherCheckInCard />
-              <PresenceCheckInCard />
+              {/* Pointages personnels réservés au professeur : le Super Admin
+                  consulte le tableau de bord en supervision. */}
+              {user.role === 'ENSEIGNANT' && (
+                <>
+                  <TeacherCheckInCard />
+                  <PresenceCheckInCard />
+                </>
+              )}
             </>
           )}
 

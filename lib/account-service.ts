@@ -4,6 +4,7 @@ import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { hashPassword, verifyPassword } from '@/lib/auth';
 import { sendValidationCode } from '@/lib/mail';
+import { ADMIN_ROLE } from '@/lib/admin-registration';
 import type { User } from '@prisma/client';
 
 /**
@@ -32,6 +33,13 @@ const validRoles = [
   'COORDINATION_NATIONALE',
 ] as const;
 
+/**
+ * Rôles acceptés par le formulaire d'inscription. `ADMIN_SCHOOL_MANAGER_RDC`
+ * est reconnu par le schéma mais refusé ici : il dispose de son propre parcours
+ * (Gmail préenregistré + code OTP). `SUPER_ADMIN` n'est jamais auto-inscriptible.
+ */
+const registerableRoles = [...validRoles, ADMIN_ROLE] as const;
+
 const registerSchema = z.object({
   nom: z.string().trim().min(2, 'Le nom est obligatoire.'),
   postNom: z.string().trim().optional().or(z.literal('')),
@@ -40,7 +48,7 @@ const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email('L\u2019email est invalide.'),
   telephone: z.string().trim().optional().or(z.literal('')),
   password: z.string().min(8, 'Le mot de passe doit faire au moins 8 caract\u00e8res.'),
-  role: z.enum(validRoles).default('ELEVE'),
+  role: z.enum(registerableRoles).default('ELEVE'),
   typeInstitution: z.string().trim().optional().or(z.literal('')),
   institutionName: z.string().trim().optional().or(z.literal('')),
   provinceAdministrative: z.string().trim().optional().or(z.literal('')),
@@ -67,6 +75,18 @@ export async function registerUser(payload: unknown): Promise<AccountResult> {
   }
 
   const data = parsed.data;
+
+  // Un compte administrateur ne passe plus par ce formulaire : il vérifie son
+  // adresse Gmail préenregistrée puis valide le code OTP envoyé à cette adresse
+  // (/api/auth/admin-registration/*), qui crée le compte côté serveur.
+  if (data.role === ADMIN_ROLE) {
+    return {
+      ok: false,
+      error:
+        "Créez votre compte administrateur depuis la page d'inscription en vérifiant votre adresse Gmail préenregistrée.",
+    };
+  }
+
   const existing = await prisma.user.findFirst({ where: { email: { equals: data.email, mode: 'insensitive' } } });
   if (existing) return { ok: false, error: 'Un compte existe d\u00e9j\u00e0 avec cet email.' };
 

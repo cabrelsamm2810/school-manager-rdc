@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSessionUser } from '@/lib/session-user';
+import { isEnseignantSpaceRole } from '@/lib/rbac';
 import { getCycleForClass, getMatieresForCycle } from '@/lib/presence-flow';
 
 /**
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
   if (!user) {
     return NextResponse.json({ error: 'Non authentifié.' }, { status: 401 });
   }
-  if (user.role !== 'ENSEIGNANT') {
+  if (!isEnseignantSpaceRole(user.role)) {
     return NextResponse.json({ error: 'Réservé à l\'enseignant.' }, { status: 403 });
   }
 

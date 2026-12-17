@@ -57,6 +57,9 @@ export const ROUTE_MIN_ROLE: Record<string, string> = {
   '/visites': 'AGENT_SOUS_PROVINCIAL',
   '/services': 'AGENT_SOUS_PROVINCIAL',
   '/admin': 'SUPER_ADMIN',
+  '/admin/administrateurs': 'SUPER_ADMIN',
+  '/admin/hymne': 'SUPER_ADMIN',
+  '/admin/dashboard': 'ADMIN_SCHOOL_MANAGER_RDC',
   '/admin-smd': 'ADMIN_SCHOOL_MANAGER_RDC',
   '/promoteur': 'PROMOTEUR',
   '/secretaire': 'SECRETAIRE',
@@ -76,6 +79,8 @@ export const ROUTE_EXACT_ROLE: Record<string, string> = {
   '/agent-provincial': 'AGENT_PROVINCIAL',
   '/coordination-sous-provinciale': 'COORDINATION_SOUS_PROVINCIALE',
   '/admin': 'SUPER_ADMIN',
+  '/admin/administrateurs': 'SUPER_ADMIN',
+  '/admin/hymne': 'SUPER_ADMIN',
   '/admin-smd': 'ADMIN_SCHOOL_MANAGER_RDC',
   '/promoteur': 'PROMOTEUR',
   '/secretaire': 'SECRETAIRE',
@@ -112,6 +117,9 @@ export function getMinRoleForPath(pathname: string): string | undefined {
 /** Un rôle peut-il ouvrir ce chemin ? (rôle exact, puis rôle minimum) */
 export function canAccessPath(role: string | null | undefined, pathname: string): boolean {
   if (!role) return false;
+
+  // Le Super Administrateur voit et ouvre tous les modules de la plateforme.
+  if (role === 'SUPER_ADMIN') return true;
 
   const exactRole = getExactRoleForPath(pathname);
   if (exactRole && role !== exactRole) return false;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSessionUser } from '@/lib/session-user';
 import { buildEleveScopeWhere } from '@/lib/territory-filter';
+import { isEnseignantSpaceRole } from '@/lib/rbac';
 
 /**
  * GET /api/enseignant/eleves — lecture seule des élèves du périmètre de
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Non authentifié.' }, { status: 401 });
   }
 
-  if (user.role !== 'ENSEIGNANT') {
+  if (!isEnseignantSpaceRole(user.role)) {
     return NextResponse.json({ error: 'Espace réservé au rôle enseignant.' }, { status: 403 });
   }
 

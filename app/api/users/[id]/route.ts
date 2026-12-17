@@ -3,6 +3,12 @@ import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { hashPassword } from '@/lib/auth';
 import { requireRole } from '@/lib/rbac';
+import {
+  LAST_SUPER_ADMIN_LOCKED,
+  PRIMARY_OWNER_LOCKED,
+  breaksLastSuperAdmin,
+  breaksPrimaryOwner,
+} from '@/lib/primary-account';
 
 const updateSchema = z.object({
   nom: z.string().trim().min(2, 'Le nom est obligatoire.'),
@@ -41,6 +47,17 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
   const existing = await prisma.user.findUnique({ where: { id: params.id } });
   if (!existing) {
     return NextResponse.json({ error: 'Utilisateur introuvable.' }, { status: 404 });
+  }
+
+  if (breaksPrimaryOwner(existing, data)) {
+    return NextResponse.json({ error: PRIMARY_OWNER_LOCKED }, { status: 403 });
+  }
+
+  const otherActiveSuperAdmins = await prisma.user.count({
+    where: { role: 'SUPER_ADMIN', isActive: true, id: { not: existing.id } },
+  });
+  if (breaksLastSuperAdmin(existing, otherActiveSuperAdmins, data)) {
+    return NextResponse.json({ error: LAST_SUPER_ADMIN_LOCKED }, { status: 409 });
   }
 
   if (data.email !== existing.email) {
@@ -89,6 +106,17 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
   const existing = await prisma.user.findUnique({ where: { id: params.id } });
   if (!existing) {
     return NextResponse.json({ error: 'Utilisateur introuvable.' }, { status: 404 });
+  }
+
+  if (existing.isPrimaryOwner) {
+    return NextResponse.json({ error: PRIMARY_OWNER_LOCKED }, { status: 403 });
+  }
+
+  const otherActiveSuperAdmins = await prisma.user.count({
+    where: { role: 'SUPER_ADMIN', isActive: true, id: { not: existing.id } },
+  });
+  if (breaksLastSuperAdmin(existing, otherActiveSuperAdmins, { isActive: false })) {
+    return NextResponse.json({ error: LAST_SUPER_ADMIN_LOCKED }, { status: 409 });
   }
 
   await prisma.user.delete({ where: { id: params.id } });

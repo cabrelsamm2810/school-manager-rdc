@@ -119,6 +119,9 @@ export const navigationGroups: NavGroup[] = [
     title: 'Administration',
     items: [
       { label: 'Administration School Manager RDC', href: '/admin-smd', icon: 'shield', roles: ['ADMIN_SCHOOL_MANAGER_RDC'] },
+      { label: 'Tableau de bord administrateur', href: '/admin/dashboard', icon: 'home', roles: ['ADMIN_SCHOOL_MANAGER_RDC'] },
+      { label: 'Gestion des administrateurs', href: '/admin/administrateurs', icon: 'shield', roles: ['SUPER_ADMIN'] },
+      { label: 'Hymne national (contenu)', href: '/admin/hymne', icon: 'music', roles: ['SUPER_ADMIN'] },
       { label: 'Établissements', href: '/admin-smd/ecoles', icon: 'school', roles: ['ADMIN_SCHOOL_MANAGER_RDC'] },
       { label: 'Écoles en attente', href: '/admin-smd/ecoles-en-attente', icon: 'clock', roles: ['ADMIN_SCHOOL_MANAGER_RDC'] },
       { label: 'Utilisateurs', href: '/admin/users', icon: 'people', minRole: 'ADMIN_SCHOOL_MANAGER_RDC' },
@@ -150,6 +153,12 @@ export const navigationGroups: NavGroup[] = [
     ]
   },
   {
+    title: 'Patriotisme et citoyenneté',
+    items: [
+      { label: 'Hymne national', href: '/patriotisme', icon: 'music' },
+    ]
+  },
+  {
     title: 'Support',
     items: [
       { label: 'Paramètres', href: '/parametres', icon: 'settings' },
@@ -166,7 +175,8 @@ export const allNavItems: NavItem[] = navigationGroups.flatMap((g) => g.items);
  * Règle unique (rang de rôle) partagée par la barre latérale et l'accueil.
  */
 export function visibleNavigationGroups(role?: string | null): NavGroup[] {
-  if (!role) return navigationGroups;
+  // Le Super Administrateur voit tous les modules de la plateforme.
+  if (!role || role === 'SUPER_ADMIN') return navigationGroups;
   return navigationGroups
     .map((group) => ({
       ...group,
