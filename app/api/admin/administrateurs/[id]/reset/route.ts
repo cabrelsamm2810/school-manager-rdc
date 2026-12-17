@@ -51,6 +51,9 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       data: {
         userStatus: 'EN_ATTENTE',
         isActive: false,
+        // L'ancien mot de passe ne doit plus pouvoir être réutilisé si le
+        // compte est réactivé plus tard.
+        passwordHash: await hashPassword(generateTemporaryPassword()),
         invitationToken: invitation.hashed,
         invitationExpiresAt: invitation.expiresAt,
       },

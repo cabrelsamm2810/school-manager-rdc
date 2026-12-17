@@ -109,7 +109,15 @@ export async function saveProfilePhoto(
   const invalid = validatePhotoFile(file);
   if (invalid) return { error: invalid };
 
-  const ext = (file.name.split('.').pop() || file.type.split('/')[1] || 'jpg').toLowerCase();
+  // Extension déduite du type MIME validé, jamais du nom de fichier : un
+  // fichier nommé « x.html » servi depuis /uploads s'exécuterait en HTML.
+  const MIME_EXTENSIONS: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+  };
+  const ext = MIME_EXTENSIONS[file.type] ?? 'jpg';
   const bytes = Buffer.from(await file.arrayBuffer());
   const { storedUrl } = await uploadFile(
     'profile-photos',

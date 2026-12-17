@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSessionUser } from '@/lib/session-user';
-import { buildEleveScopeWhere } from '@/lib/territory-filter';
+import { buildEleveScopeWhere, getScopeLevel } from '@/lib/territory-filter';
 import { parseEleveQrValue } from '@/lib/qr-eleve';
 import { verifyEleveQrSignature } from '@/lib/qr-eleve-sign';
 import { currentAnneeScolaire } from '@/lib/annee-scolaire';
@@ -75,18 +75,21 @@ export async function POST(request: NextRequest) {
   }
 
   // ── 3. Périmètre de l'enseignant ──
-  // Aucune donnée de l'élève n'est renvoyée en cas de refus.
+  // Un compte de portée « école » sans établissement ni province n'a aucun
+  // périmètre : sans ce garde-fou, le `where` vide autoriserait toute la base.
   const scopeWhere = buildEleveScopeWhere(user);
+  if (getScopeLevel(user.role) !== 'national' && Object.keys(scopeWhere).length === 0) {
+    return NextResponse.json({ error: QR_INVALIDE }, { status: 404 });
+  }
+
   const scopedEleve = await prisma.eleve.findFirst({
     where: { ...scopeWhere, id: eleve.id },
     select: { id: true },
   });
 
+  // Même réponse qu'un matricule inconnu : pas d'oracle d'existence hors périmètre.
   if (!scopedEleve) {
-    return NextResponse.json(
-      { authorized: false, error: 'Accès non autorisé pour cet élève.' },
-      { status: 403 },
-    );
+    return NextResponse.json({ error: QR_INVALIDE }, { status: 404 });
   }
 
   // ── 4. Données d'identification autorisées ──

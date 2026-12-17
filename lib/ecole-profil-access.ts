@@ -55,7 +55,8 @@ export function canAccessEcole(user: ProfilUtilisateur, ecole: EcolePerimetre): 
     case 'national':
       return true;
     case 'provincial':
-      return !user.provinceAdministrative || ecole.province === user.provinceAdministrative;
+      // Sans province renseignée, le compte n'a aucun périmètre : pas d'accès national.
+      return !!user.provinceAdministrative && ecole.province === user.provinceAdministrative;
     case 'sousProvincial':
       return !!user.coordSousProvincialeId && ecole.coordSousProvincialeId === user.coordSousProvincialeId;
     default:

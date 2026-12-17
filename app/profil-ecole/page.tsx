@@ -141,15 +141,17 @@ function ProfilEcoleContent() {
             </div>
           )}
 
-          {!loading && !superviseur && error && (
+          {!loading && error && (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
               <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
                 <Icon name="school" className="h-6 w-6" />
               </div>
               <p className="text-sm font-semibold text-slate-800">{error}</p>
-              <p className="mt-1 text-xs text-slate-500">
-                Le profil s’affiche automatiquement dès qu’un établissement est rattaché au compte.
-              </p>
+              {!superviseur && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Le profil s’affiche automatiquement dès qu’un établissement est rattaché au compte.
+                </p>
+              )}
             </div>
           )}
 

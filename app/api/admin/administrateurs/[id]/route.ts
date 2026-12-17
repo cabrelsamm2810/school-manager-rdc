@@ -96,6 +96,15 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   const flags = data.statut ? statusFlags(data.statut) : null;
   const statutChanged = flags !== null && flags.userStatus !== target.userStatus;
 
+  // Un compte en attente n'a pas encore choisi son mot de passe : le passer
+  // ACTIF supprimerait son invitation et le rendrait inutilisable.
+  if (flags?.isActive && target.userStatus === 'EN_ATTENTE') {
+    return NextResponse.json(
+      { error: 'Ce compte attend l’acceptation de son invitation. Utilisez « Réinitialiser » pour le réactiver.' },
+      { status: 409 }
+    );
+  }
+
   const updated = await prisma.user.update({
     where: { id: target.id },
     data: {
@@ -105,8 +114,8 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       ...(data.email !== undefined ? { email: data.email } : {}),
       ...(data.telephone !== undefined ? { telephone: data.telephone ?? '' } : {}),
       ...(flags ? { userStatus: flags.userStatus, isActive: flags.isActive } : {}),
-      // Un compte activé n'a plus besoin de son lien d'invitation.
-      ...(flags?.isActive ? { invitationToken: null, invitationExpiresAt: null } : {}),
+      // Tout changement de statut invalide le lien d'invitation en cours.
+      ...(flags ? { invitationToken: null, invitationExpiresAt: null } : {}),
     },
     select: {
       id: true, nom: true, postNom: true, prenom: true, email: true, telephone: true,

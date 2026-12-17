@@ -1,4 +1,5 @@
 import { ROLE_RANK } from '@/lib/rbac';
+import { canAccessPath } from '@/lib/route-access';
 
 export type NavItem = {
   label: string;
@@ -171,14 +172,18 @@ export const allNavItems: NavItem[] = navigationGroups.flatMap((g) => g.items);
  * Règle unique (rang de rôle) partagée par la barre latérale et l'accueil.
  */
 export function visibleNavigationGroups(role?: string | null): NavGroup[] {
-  if (!role) return navigationGroups;
+  // Tant que la session n'est pas résolue, aucun menu : afficher tout le menu
+  // exposerait les entrées d'administration pendant le chargement.
+  if (!role) return [];
   return navigationGroups
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
-        if (item.roles) return item.roles.includes(role);
+        if (item.roles && !item.roles.includes(role)) return false;
         if (item.excludeRoles?.includes(role)) return false;
-        return !item.minRole || (ROLE_RANK[role] ?? 0) >= (ROLE_RANK[item.minRole] ?? 0);
+        if (!item.roles && item.minRole && (ROLE_RANK[role] ?? 0) < (ROLE_RANK[item.minRole] ?? 0)) return false;
+        // Un lien affiché doit toujours être ouvrable par ce rôle.
+        return canAccessPath(role, item.href);
       })
     }))
     .filter((group) => group.items.length > 0);

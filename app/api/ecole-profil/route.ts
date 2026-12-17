@@ -130,6 +130,11 @@ export async function PUT(request: NextRequest) {
       if (chef.typeInstitution && chef.typeInstitution !== cible.ecole.institution) {
         return NextResponse.json({ error: 'Ce compte appartient à une autre institution.' }, { status: 400 });
       }
+      // Un compte déjà rattaché à une autre école ne doit jamais en être détaché
+      // silencieusement, même si cette école n'a pas encore de profil.
+      if (chef.ecoleId && chef.ecoleId !== cible.ecole.id) {
+        return NextResponse.json({ error: 'Ce chef d’établissement est déjà rattaché à une autre école.' }, { status: 409 });
+      }
       const autreEcole = await prisma.ecoleProfil.findUnique({
         where: { chefUserId: chef.id },
         select: { ecoleId: true },

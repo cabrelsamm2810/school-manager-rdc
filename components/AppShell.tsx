@@ -204,7 +204,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <BottomNav role={user?.role} onMore={() => setSidebarOpen(true)} />
 
         {/* ── Contenu principal ── */}
-        <main className="min-h-[calc(100vh-3.5rem)] min-w-0 flex-1 pb-[68px] lg:pb-0">{children}</main>
+        <main className="min-h-[calc(100vh-3.5rem)] min-w-0 flex-1 pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-0">{children}</main>
       </div>
     </div>
   );

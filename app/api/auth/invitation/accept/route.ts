@@ -33,6 +33,8 @@ export async function POST(request: NextRequest) {
     where: {
       invitationToken: hashToken(token),
       role: ADMIN_ROLE,
+      // Un compte suspendu ne peut pas se réactiver avec son lien.
+      userStatus: 'EN_ATTENTE',
       invitationExpiresAt: { gt: new Date() },
     },
     select: { id: true, nom: true, prenom: true, email: true },
@@ -50,8 +52,15 @@ export async function POST(request: NextRequest) {
     profilePhotoUrl = saved.storedUrl;
   }
 
-  await prisma.user.update({
-    where: { id: invited.id },
+  // Consommation atomique : deux acceptations concurrentes ne peuvent pas
+  // toutes les deux réussir (le jeton n'est utilisable qu'une seule fois).
+  const consumed = await prisma.user.updateMany({
+    where: {
+      id: invited.id,
+      invitationToken: hashToken(token),
+      userStatus: 'EN_ATTENTE',
+      invitationExpiresAt: { gt: new Date() },
+    },
     data: {
       passwordHash: await hashPassword(password),
       isActive: true,
@@ -61,6 +70,10 @@ export async function POST(request: NextRequest) {
       ...(profilePhotoUrl ? { profilePhotoUrl } : {}),
     },
   });
+
+  if (consumed.count !== 1) {
+    return NextResponse.json({ error: 'Ce lien d’invitation est invalide ou expiré.' }, { status: 404 });
+  }
 
   await logAudit({
     userId: invited.id,

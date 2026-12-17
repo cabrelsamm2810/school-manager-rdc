@@ -100,6 +100,10 @@ export function QRScannerModal({
 }: Props) {
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const runningRef = useRef(false);
+  // `stop()` d'origine : le `stop()` patché plus bas est volontairement inerte
+  // avant le démarrage, ce qui laisserait la caméra allumée si `start()` aboutit
+  // après le délai d'attente (ou après la fermeture du modal).
+  const rawStopRef = useRef<(() => Promise<void>) | null>(null);
   const submittingRef = useRef(submitting);
   const lastScanRef = useRef({ value: '', at: 0 });
 
@@ -131,10 +135,13 @@ export function QRScannerModal({
 
   const stopScanner = useCallback(async () => {
     const scanner = scannerRef.current;
+    const rawStop = rawStopRef.current;
     scannerRef.current = null;
+    rawStopRef.current = null;
     if (!scanner) return;
     try {
-      if (runningRef.current) await scanner.stop();
+      // Arrête la caméra même si `start()` n'a pas encore été confirmé.
+      await (rawStop ? rawStop() : scanner.stop());
     } catch {
       // ignore
     }
@@ -204,6 +211,7 @@ export function QRScannerModal({
       };
 
       const originalStop = scanner.stop.bind(scanner);
+      rawStopRef.current = originalStop;
       scanner.stop = function () {
         if (!runningRef.current) return Promise.resolve();
         return originalStop();

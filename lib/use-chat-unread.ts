@@ -36,13 +36,24 @@ function refreshIfStale() {
   if (Date.now() - lastFetch > 1000) refresh();
 }
 
+function onVisibilityChange() {
+  if (document.visibilityState === 'visible') refresh();
+}
+
 function start() {
   if (timer) return;
   refresh();
   timer = setInterval(refresh, 60_000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') refresh();
-  });
+  document.addEventListener('visibilitychange', onVisibilityChange);
+}
+
+/** Arrête le polling dès que plus aucun composant n'écoute le compteur. */
+function stop() {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+  document.removeEventListener('visibilitychange', onVisibilityChange);
 }
 
 /** Nombre total de messages non lus de l'utilisateur connecté. */
@@ -56,6 +67,7 @@ export function useChatUnreadCount(): number {
     start();
     return () => {
       listeners.delete(setValue);
+      if (listeners.size === 0) stop();
     };
   }, []);
 

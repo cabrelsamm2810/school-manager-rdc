@@ -572,11 +572,13 @@ export function SchoolChat() {
   // Charge les classes disponibles pour la création de groupe
   useEffect(() => {
     if (!showNewGroup) return;
-    fetch('/api/eleves?limit=1000')
-      .then((r) => r.json())
+    fetch('/api/eleves')
+      .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (Array.isArray(data)) {
-          const classes = [...new Set(data.map((e: { classe?: string }) => e.classe).filter(Boolean))].sort() as string[];
+        // L'API renvoie { eleves: [...] }, pas un tableau brut.
+        const list = Array.isArray(data) ? data : data?.eleves;
+        if (Array.isArray(list)) {
+          const classes = [...new Set(list.map((e: { classe?: string }) => e.classe).filter(Boolean))].sort() as string[];
           setAvailableClasses(classes);
         }
       })

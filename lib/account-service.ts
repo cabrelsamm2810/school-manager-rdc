@@ -156,9 +156,11 @@ export async function loginUser(payload: unknown): Promise<AccountResult> {
 
   // Dernière connexion — affichée dans le module « Administrateurs ».
   // Un échec d'écriture ne doit jamais bloquer la connexion.
-  await prisma.user
-    .update({ where: { id: user.id }, data: { lastLoginAt: new Date() } })
-    .catch(() => undefined);
+  try {
+    await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+  } catch {
+    // Ignoré volontairement : la connexion reste valide même si l'horodatage échoue.
+  }
 
   return { ok: true, user };
 }

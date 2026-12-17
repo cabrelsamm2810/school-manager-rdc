@@ -32,7 +32,7 @@ const emptyForm = {
   telephone: '',
   mode: 'invitation' as 'invitation' | 'password',
   password: '',
-  statut: 'ACTIF' as 'ACTIF' | 'SUSPENDU',
+  statut: 'ACTIF' as 'ACTIF' | 'SUSPENDU' | 'EN_ATTENTE',
 };
 
 /**
@@ -78,7 +78,13 @@ export function AdministrateurFormModal({
             telephone: editing.telephone,
             mode: 'invitation',
             password: '',
-            statut: editing.userStatus === 'SUSPENDU' ? 'SUSPENDU' : 'ACTIF',
+            // Un compte en attente garde son statut : le passer ACTIF tuerait son invitation.
+            statut:
+              editing.userStatus === 'SUSPENDU'
+                ? 'SUSPENDU'
+                : editing.userStatus === 'EN_ATTENTE'
+                  ? 'EN_ATTENTE'
+                  : 'ACTIF',
           }
         : emptyForm
     );
@@ -112,7 +118,9 @@ export function AdministrateurFormModal({
             prenom: form.prenom,
             email: form.email,
             telephone: form.telephone,
-            statut: form.statut,
+            // Envoyé uniquement s'il a changé : un simple changement de téléphone
+            // ne doit pas modifier le statut d'un compte invité.
+            ...(form.statut !== editing.userStatus ? { statut: form.statut } : {}),
           }),
         });
         const result = await res.json();
@@ -363,10 +371,24 @@ export function AdministrateurFormModal({
               {editing && (
                 <div>
                   <label className={labelClass} htmlFor="adm-statut-edit">Statut</label>
-                  <select id="adm-statut-edit" value={form.statut} onChange={(e) => update('statut', e.target.value as 'ACTIF' | 'SUSPENDU')} className={inputClass}>
+                  <select
+                    id="adm-statut-edit"
+                    value={form.statut}
+                    disabled={editing.userStatus === 'EN_ATTENTE'}
+                    onChange={(e) => update('statut', e.target.value as 'ACTIF' | 'SUSPENDU')}
+                    className={`${inputClass} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500`}
+                  >
+                    {editing.userStatus === 'EN_ATTENTE' && (
+                      <option value="EN_ATTENTE">En attente d’invitation</option>
+                    )}
                     <option value="ACTIF">Actif</option>
                     <option value="SUSPENDU">Suspendu</option>
                   </select>
+                  {editing.userStatus === 'EN_ATTENTE' && (
+                    <p className="mt-1.5 text-[12px] text-slate-500">
+                      Le statut change à l’acceptation de l’invitation. Utilisez « Réinitialiser » pour renvoyer un lien.
+                    </p>
+                  )}
                 </div>
               )}
 
